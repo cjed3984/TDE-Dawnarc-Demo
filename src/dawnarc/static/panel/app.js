@@ -68,7 +68,22 @@ function route() {
       const match = hash.match(view.regex);
       if (match) {
         const params = Object.fromEntries(view.names.map((n, i) => [n, decodeURIComponent(match[i + 1])]));
-        cleanup = view.render(container, params) ?? null;
+        const result = view.render(container, params);
+        if (result instanceof Promise) {
+          // Vista async: su limpieza llega tarde; si ya se ha salido de la vista, se ejecuta al momento.
+          result
+            .then((fn) => {
+              if (typeof fn !== "function") return;
+              if (container.isConnected) cleanup = fn;
+              else fn();
+            })
+            .catch((err) => {
+              console.error(err);
+              container.replaceChildren(el("div", { class: "empty" }, "No se ha podido mostrar esta página. Recárgala."));
+            });
+        } else {
+          cleanup = result ?? null;
+        }
         return;
       }
     }
