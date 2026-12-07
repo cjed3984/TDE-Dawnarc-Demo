@@ -21,12 +21,6 @@ export function drawMap(svg, layout, route) {
   svg.setAttribute("aria-label", `Plano del almacén con ${route.stops.length} paradas. La lista de paradas da el mismo recorrido en texto.`);
   svg.replaceChildren();
 
-  const marker = node("marker", { id: "arrow", viewBox: "0 0 10 10", refX: 5, refY: 5, markerWidth: 3, markerHeight: 3, orient: "auto" });
-  marker.append(node("path", { d: "M0 0 L10 5 L0 10 z", style: "fill: var(--accent)" }));
-  const defs = node("defs", {});
-  defs.append(marker);
-  svg.append(defs);
-
   for (const v of [0, length]) {
     svg.append(node("rect", { x: -1, y: y(v) - band / 2, width: width + 2, height: band, style: "fill: var(--surface-2)" }));
   }
@@ -35,17 +29,24 @@ export function drawMap(svg, layout, route) {
     svg.append(node("text", { x: x(ax), y: -1.4, "text-anchor": "middle", "font-size": 1.3, style: "fill: var(--muted)" }, `P${String(i).padStart(2, "0")}`));
   });
 
-  // un punto intermedio por tramo para que cada tramo lleve su flecha
-  const points = [];
-  route.waypoints.forEach((w, i) => {
-    const prev = route.waypoints[i - 1];
-    if (prev) points.push(`${x((prev.x + w.x) / 2)},${y((prev.y + w.y) / 2)}`);
-    points.push(`${x(w.x)},${y(w.y)}`);
-  });
   svg.append(node("polyline", {
-    points: points.join(" "), "marker-mid": "url(#arrow)",
+    points: route.waypoints.map((w) => `${x(w.x)},${y(w.y)}`).join(" "),
     style: "fill: none; stroke: var(--accent); stroke-width: .35; stroke-linejoin: round",
   }));
+  // Una flecha en medio de cada tramo, desplazada a la derecha de la marcha:
+  // así la ida y la vuelta por el mismo pasillo no se tapan.
+  const arrows = node("g", { style: "fill: var(--accent)" });
+  route.waypoints.forEach((w, i) => {
+    const p = route.waypoints[i - 1];
+    if (!p) return;
+    const dx = x(w.x) - x(p.x), dy = y(w.y) - y(p.y), len = Math.hypot(dx, dy);
+    if (len < 2) return;
+    const ux = dx / len, uy = dy / len;
+    const mx = (x(p.x) + x(w.x)) / 2 - uy * 0.5, my = (y(p.y) + y(w.y)) / 2 + ux * 0.5;
+    const deg = (Math.atan2(uy, ux) * 180) / Math.PI;
+    arrows.append(node("path", { d: "M-.55 -.45 L.6 0 L-.55 .45 z", transform: `translate(${mx} ${my}) rotate(${deg})` }));
+  });
+  svg.append(arrows);
 
   svg.append(node("rect", { x: x(layout.depot_x) - 1.1, y: y(0) - 0.8, width: 2.2, height: 1.6, rx: 0.4, style: "fill: var(--text)" }));
   svg.append(node("text", { x: x(layout.depot_x), y: y(0) + 2.6, "text-anchor": "middle", "font-size": 1.3, style: "fill: var(--text)" }, "Depósito"));
