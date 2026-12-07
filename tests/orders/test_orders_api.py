@@ -153,6 +153,8 @@ def test_warehouse_contract(seeded: Session) -> None:
 
 def test_dashboard(client: TestClient, seeded: Session, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(dashboard, "utcnow", lambda: SEED_NOW)
+    seeded_saved = client.get("/api/dashboard", headers=ANTONIO).json()["saved_meters"]
+    assert seeded_saved > 0  # rutas completadas del seed
     seeded.add(
         PickingRoute(
             order_id=1,
@@ -169,5 +171,5 @@ def test_dashboard(client: TestClient, seeded: Session, monkeypatch: pytest.Monk
     data = client.get("/api/dashboard", headers=ANTONIO).json()
     assert data["orders_today"] == 5 and data["auto_confirmed_pct"] == 60
     assert data["orders_today_by_status"]["CONFIRMADO"] == 2
-    assert data["in_review"] == 1 and data["saved_meters"] == 40.5
+    assert data["in_review"] == 1 and data["saved_meters"] == pytest.approx(seeded_saved + 40.5)
     assert data["below_min_count"] >= 5 and len(data["below_min"]) == 5
