@@ -30,18 +30,19 @@ Si la base de datos está vacía al arrancar, la app carga sola los datos de dem
 | `DAWNARC_SEED` | Semilla de los datos de demostración (`42`) |
 | `DAWNARC_DOMAIN` | Dominio para Caddy (`localhost`, `demo.ejemplo.com` o `IP.sslip.io`) |
 | `DAWNARC_PANEL_USER` / `DAWNARC_PANEL_HASH` | Usuario y hash bcrypt de Caddy para el panel (cada `$` como `$$`) |
-| `DAWNARC_UID` | UID del contenedor, dueño de `./data` en el host (`id -u`) |
+| `DAWNARC_UID` / `CADDY_UID` | UID de cada contenedor, dueño de `./data` y `./caddy` en el host (`id -u` en el portátil) |
 
 ## Docker y despliegue en el VPS
 
-Resumen (los pasos completos y las comprobaciones están en `docs/instalacion_y_despliegue.md`):
+Pasos completos y comprobaciones en `docs/instalacion_y_despliegue.md`; el modelo de seguridad, en su sección 4. Resumen:
 
-1. En el VPS, comprueba que 80 y 443 están libres (`sudo ss -ltnp | grep -E ':(80|443) '`). Si hay otro servicio, lee la sección 4 de la guía antes de seguir.
-2. Clona el repositorio con una *deploy key* de solo lectura.
-3. `cp .env.example .env && chmod 600 .env && mkdir -p data` y rellena dominio, usuario y hash del panel, clave de integración, número de WhatsApp y `DAWNARC_UID`.
-4. `docker compose up -d --build`. Caddy sirve HTTPS en `DAWNARC_DOMAIN`, pide usuario y contraseña para `/panel` y `/api`, y responde 404 a `/api/integration/*`. La app solo escucha en `127.0.0.1:8000`, para Hermes.
-5. Conecta Hermes con `integracion_hermes/SKILL.md` (`DAWNARC_API_URL` y `DAWNARC_API_KEY`).
-6. Antes de clase: `make reset-demo` y ensayo de `docs/guion_demo.md`.
+1. Base del VPS: SSH solo con clave, `ufw` (22, 80, 443), actualizaciones automáticas y Docker oficial.
+2. Usuarios de sistema `dawnarc` (901) y `dawnarc-caddy` (902), código en `/srv/dawnarc` (de root), `data/` y `caddy/` de cada usuario, `.env` con permisos `600`.
+3. `sudo docker compose up -d --build`. Caddy sirve HTTPS en `DAWNARC_DOMAIN`, pide contraseña en `/panel` y `/api`, y publica `127.0.0.1:8000` solo con la API de Hermes. La app no tiene salida a internet.
+4. Hermes: `integracion_hermes/SKILL.md` con `DAWNARC_API_URL` y `DAWNARC_API_KEY`.
+5. Antes de clase: `sudo make reset-demo` y ensayo de `docs/guion_demo.md`.
+
+En el portátil: `mkdir -p data caddy/data caddy/config` antes de `docker compose up`.
 
 ## Pruebas y calidad
 
@@ -52,4 +53,4 @@ make lint     # ruff + mypy --strict en routing y geometría
 
 ## Al acabar
 
-`docker compose down -v`, borra `data/` y `.env`, quita la habilidad y las variables de Hermes y la *deploy key* de GitHub.
+`sudo docker compose down -v`, borra `data/` y `.env` y quita la habilidad y las variables de Hermes.

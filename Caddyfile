@@ -13,10 +13,24 @@
 	}
 
 	header {
+		Strict-Transport-Security "max-age=31536000"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 		X-Content-Type-Options nosniff
 		Referrer-Policy same-origin
 		X-Frame-Options DENY
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
 	}
 
 	reverse_proxy dawnarc:8000
+}
+
+# Entrada de Hermes, publicada solo en 127.0.0.1 del host. Solo deja pasar su API:
+# si alguien manipula a Hermes por WhatsApp, no llega a la API del panel.
+http://:8000 {
+	@hermes path /api/integration/* /api/health
+	handle @hermes {
+		reverse_proxy dawnarc:8000
+	}
+	respond 404
 }

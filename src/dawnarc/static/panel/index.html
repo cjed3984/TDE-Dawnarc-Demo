@@ -7,12 +7,7 @@
   <link rel="icon" href="/static/img/dawnarc-favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/static/img/favicon-180.png">
   <link rel="stylesheet" href="./styles.css">
-  <script>
-    // Antes de pintar, para que no parpadee el tema claro.
-    let theme = null;
-    try { theme = localStorage.getItem("dawnarc.theme"); } catch { /* sin localStorage */ }
-    document.documentElement.dataset.theme = theme ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-  </script>
+  <script src="theme.js"></script>
 </head>
 <body>
   <button type="button" class="skip" id="skip">Saltar al contenido</button>
@@ -37,22 +32,6 @@
     </div>
   </div>
   <div class="toast-area" id="toasts" aria-live="polite"></div>
-  <script type="module">
-    import { start } from "./app.js";
-    import { toast } from "./ui.js";
-    // allSettled: si una vista falla al cargar, el resto del panel sigue funcionando.
-    const results = await Promise.allSettled([
-      import("./views/dashboard.js"),
-      import("./views/orders.js"),
-      import("./views/stock.js"),
-      import("./views/route.js"),
-      import("./views/mobile.js"),
-    ]);
-    for (const r of results.filter((r) => r.status === "rejected")) {
-      console.error(r.reason);
-      toast("Una parte del panel no se ha podido cargar. Recarga la página.", "danger");
-    }
-    start();
-  </script>
+  <script type="module" src="main.js"></script>
 </body>
 </html>

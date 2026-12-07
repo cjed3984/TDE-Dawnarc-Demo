@@ -1,30 +1,52 @@
+# Cada contenedor se trata como si ya estuviera comprometido: sin root, sin capacidades,
+# disco de solo lectura y cada uno con los secretos que necesita y ninguno más.
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:size=16m"]
+  pids_limit: 128
+  restart: unless-stopped
+
 services:
   dawnarc:
+    <<: *hardening
     build: .
-    env_file: .env
+    user: "${DAWNARC_UID:-1000}:${DAWNARC_UID:-1000}"
     environment:
       DAWNARC_DB_URL: sqlite:///data/dawnarc.db
-    user: "${DAWNARC_UID:-1000}"
+      DAWNARC_INTEGRATION_KEY: ${DAWNARC_INTEGRATION_KEY:?falta DAWNARC_INTEGRATION_KEY en .env}
+      DAWNARC_AUTO_CONFIRM: ${DAWNARC_AUTO_CONFIRM:-true}
+      DAWNARC_WHATSAPP_NUMBER: ${DAWNARC_WHATSAPP_NUMBER:-}
+      DAWNARC_SEED: ${DAWNARC_SEED:-42}
     volumes:
       - ./data:/app/data
-    ports:
-      - "127.0.0.1:8000:8000"  # solo para Hermes en el host; internet entra por Caddy
-    restart: unless-stopped
+    networks: [interna]  # sin salida a internet ni puertos propios
+    mem_limit: 512m
 
   caddy:
+    <<: *hardening
     image: caddy:2
-    env_file: .env
+    user: "${CADDY_UID:-1000}:${CADDY_UID:-1000}"
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: 80  # abre 80 y 443 sin root ni capacidades
+    environment:
+      DAWNARC_DOMAIN: ${DAWNARC_DOMAIN:-localhost}
+      DAWNARC_PANEL_USER: ${DAWNARC_PANEL_USER:-demo}
+      DAWNARC_PANEL_HASH: ${DAWNARC_PANEL_HASH:?falta DAWNARC_PANEL_HASH en .env}
     ports:
       - "80:80"
       - "443:443"
+      - "127.0.0.1:8000:8000"  # solo para Hermes en el host (y solo /api/integration)
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
-    depends_on:
-      - dawnarc
-    restart: unless-stopped
+      - ./caddy/data:/data
+      - ./caddy/config:/config
+    networks: [interna, salida]
+    depends_on: [dawnarc]
+    mem_limit: 256m
 
-volumes:
-  caddy_data:
-  caddy_config:
+networks:
+  interna:
+    internal: true
+  salida: {}
