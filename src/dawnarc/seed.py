@@ -21,8 +21,10 @@ from dawnarc.models import (
     OrderLine,
     OrderSource,
     OrderStatus,
+    PickingRoute,
     Product,
     Role,
+    StockMovement,
     User,
     WarehouseLayoutRow,
 )
@@ -141,7 +143,11 @@ ACTOR = {
     OrderStatus.EN_REPARTO: "Antonio",
     OrderStatus.ENTREGADO: "Antonio",
 }
-NO_STOCK_FOR_ORDERS = {"PRD-0008", "PRD-0011", "PRD-0038", "PRD-0040", "PRD-0023"}
+# Estados a los que solo se llega con una ruta de picking completada.
+AFTER_ROUTE = {OrderStatus.PREPARADO, OrderStatus.EN_REPARTO, OrderStatus.ENTREGADO}
+# Fuera de los pedidos sembrados: los de stock bajo o nulo (seguirán así) y los del guion
+# (agua, cerveza rubia y especial empiezan la demo con su stock exacto).
+NOT_IN_SEEDED_ORDERS = set(STOCK_FIXED)
 
 
 def location_code(aisle: int, position: int, side: str) -> str:
@@ -196,7 +202,8 @@ def seed(session: Session, seed_value: int | None = None, now: datetime | None =
         for qty in parts:
             session.add(Inventory(product_id=product.id, location_id=free.pop().id, stock=qty))
 
-    orderable = [p for p in products if p.code not in NO_STOCK_FOR_ORDERS]
+    orderable = [p for p in products if p.code not in NOT_IN_SEEDED_ORDERS]
+    to_prepare: list[tuple[Order, OrderStatus, list[datetime]]] = []
     for n, (customer_name, minutes_ago, final, n_lines, source) in enumerate(ORDERS, start=1):
         created = now - timedelta(minutes=minutes_ago)
         chosen = rng.sample(orderable, k=n_lines)
@@ -219,7 +226,7 @@ def seed(session: Session, seed_value: int | None = None, now: datetime | None =
             source=source,
             external_id=f"seed-{n:04d}" if source is OrderSource.WHATSAPP else None,
             raw_text=raw_text,
-            status=final,
+            status=final if final not in AFTER_ROUTE else OrderStatus.CONFIRMADO,
             review_reasons=[],
             created_at=created,
             lines=lines,
@@ -239,8 +246,12 @@ def seed(session: Session, seed_value: int | None = None, now: datetime | None =
         ]
         previous = OrderStatus.PENDIENTE_REVISION
         when = created
+        stamps = [created]
         for step in FLOW[: FLOW.index(final) + 1]:
             when = min(when + timedelta(minutes=rng.randint(8, 25)), now - timedelta(minutes=1))
+            stamps.append(when)
+            if step in AFTER_ROUTE or step is OrderStatus.EN_PREPARACION and final in AFTER_ROUTE:
+                continue  # estos pasos los dan los servicios de verdad, más abajo
             auto = step is OrderStatus.CONFIRMADO and source is OrderSource.WHATSAPP
             events.append(
                 OrderEvent(
@@ -255,10 +266,56 @@ def seed(session: Session, seed_value: int | None = None, now: datetime | None =
         order.events = events
         order.updated_at = when
         session.add(order)
+        if final in AFTER_ROUTE:
+            to_prepare.append((order, final, stamps))
 
-    # INTEGRACIÓN (senior): crear y completar las rutas de los pedidos ya preparados
-    # (PREPARADO, EN_REPARTO, ENTREGADO) con warehouse.service, para que haya metros ahorrados.
+    session.flush()
+    for order, final, stamps in to_prepare:
+        _prepare_with_services(session, order, final, stamps, users)
     session.commit()
+
+
+def _prepare_with_services(
+    session: Session,
+    order: Order,
+    final: OrderStatus,
+    stamps: list[datetime],
+    users: dict[str, User],
+) -> None:
+    """Ruta generada, recorrida y completada con los servicios reales (stock descontado y
+    metros ahorrados de verdad); después se fechan los pasos según `stamps` para que el
+    seed sea reproducible."""
+    from dawnarc.orders import service as orders_service
+    from dawnarc.warehouse import service as warehouse_service
+
+    rafa, luis, antonio = users["Rafa"], users["Luis"], users["Antonio"]
+    route_id = warehouse_service.create_picking_route(
+        session, order.id, rafa.id, assigned_user_id=luis.id
+    )
+    route = session.get_one(PickingRoute, route_id)
+    for stop in list(route.stops):
+        warehouse_service.confirm_stop(session, route_id, stop.seq, stop.location.code, luis)
+    for step in (OrderStatus.EN_REPARTO, OrderStatus.ENTREGADO)[: FLOW.index(final) - 2]:
+        orders_service.change_status(session, order.id, step, antonio)
+    session.flush()
+
+    session.expire_all()  # los servicios escriben con UPDATE: recargar antes de fechar
+    events = session.scalars(
+        select(OrderEvent).where(OrderEvent.order_id == order.id).order_by(OrderEvent.id)
+    ).all()
+    assert len(events) == len(stamps), (order.reference, len(events), len(stamps))
+    for event, stamp in zip(events, stamps, strict=True):
+        event.created_at = stamp
+    started, finished = stamps[2], stamps[3]  # EN_PREPARACION y PREPARADO
+    route = session.get_one(PickingRoute, route_id)
+    route.created_at, route.updated_at = started, finished
+    for i, stop in enumerate(route.stops, start=1):
+        stop.confirmed_at = started + (finished - started) * i / len(route.stops)
+    for movement in session.scalars(
+        select(StockMovement).where(StockMovement.order_id == order.id)
+    ):
+        movement.created_at = finished
+    session.get_one(Order, order.id).updated_at = stamps[-1]
 
 
 def main(argv: list[str] | None = None) -> int:
