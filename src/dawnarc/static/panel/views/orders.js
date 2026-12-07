@@ -2,6 +2,7 @@
 import { api } from "../api.js";
 import { registerView, navigate, currentUser } from "../app.js";
 import { el, toast, statusBadge } from "../ui.js";
+const ACTORS = { hermes: "WhatsApp", sistema: "Sistema" };
 
 const POLL_MS = 3000;
 const COLUMNS = [
@@ -166,7 +167,7 @@ registerView("#/orders", (container) => {
   }
 
   async function openForm() {
-    const [customers, products] = await Promise.all([api("/api/customers"), api("/api/products")]);
+    const [customers, products] = await Promise.all([api("/api/customers"), api("/api/warehouse/products")]);
     const customer = el("select", { class: "select" }, customers.map((c) => el("option", { value: c.id }, c.name)));
     const editor = lineEditor(products, [{}]);
     const save = button("Crear pedido", () => {
@@ -208,7 +209,7 @@ registerView("#/orders/:id", (container, { id }) => {
   async function load() {
     const order = await api(`/api/orders/${encodeURIComponent(id)}`);
     const review = order.status === "PENDIENTE_REVISION" && canManage();
-    const products = review ? await api("/api/products") : [];
+    const products = review ? await api("/api/warehouse/products") : [];
     if (!alive) return;
     version = order.updated_at;
     render(order, review, products);
@@ -349,7 +350,7 @@ registerView("#/orders/:id", (container, { id }) => {
         el("h2", { class: "card-title" }, "Historial"),
         el("ol", { class: "timeline" }, order.events.map((e) => el("li", { class: "timeline-item" },
           statusBadge(e.to_status), " ",
-          el("span", {}, [e.note, e.actor, date(e.created_at)].filter(Boolean).join(" · ")))))),
+          el("span", {}, [e.note, ACTORS[e.actor] ?? e.actor, date(e.created_at)].filter(Boolean).join(" · ")))))),
     ].filter(Boolean));
   }
 

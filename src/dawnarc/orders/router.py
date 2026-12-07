@@ -16,7 +16,6 @@ from dawnarc.models import (
     Order,
     OrderStatus,
     PickingRoute,
-    Product,
     RouteStatus,
     User,
 )
@@ -142,9 +141,3 @@ def customers(session: Db) -> list[dict[str, Any]]:
     rows = session.scalars(select(Customer).order_by(Customer.name))
     return [{"id": c.id, "name": c.name, "phone": c.phone} for c in rows]
 
-
-# El selector de producto del panel no depende de la API de almacén.
-@router.get("/products", dependencies=[Depends(require("orders.view"))])
-def products(session: Db) -> list[dict[str, Any]]:
-    rows = session.scalars(select(Product).order_by(Product.name))
-    return [{"id": p.id, "code": p.code, "name": p.name, "unit": p.unit} for p in rows]

@@ -113,7 +113,7 @@ def test_list_filters_and_since(client: TestClient, seeded: Session) -> None:
     changed = client.get("/api/orders", params=since, headers=ANTONIO).json()
     assert [o["id"] for o in changed] == [order.id]
     assert client.get("/api/customers", headers=ANTONIO).json()[0]["name"]
-    assert len(client.get("/api/products", headers=ANTONIO).json()) == 40
+    assert len(client.get("/api/warehouse/products", headers=ANTONIO).json()) == 40
     assert client.get("/api/orders/999", headers=ANTONIO).status_code == 404
 
 
