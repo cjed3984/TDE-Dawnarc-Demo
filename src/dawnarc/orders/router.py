@@ -1,7 +1,150 @@
-"""API del panel para pedidos (prefijo /api). La rellena Pedidos."""
+"""API del panel para pedidos (prefijo /api)."""
 
 from __future__ import annotations
 
-from fastapi import APIRouter
+from datetime import UTC, datetime
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload
+
+from dawnarc.auth import require
+from dawnarc.db import get_session
+from dawnarc.models import (
+    Customer,
+    Order,
+    OrderStatus,
+    PickingRoute,
+    Product,
+    RouteStatus,
+    User,
+)
+from dawnarc.orders import service
+from dawnarc.orders.schemas import ManualOrder, ReplaceLines, StatusChange
 
 router = APIRouter(prefix="/api", tags=["pedidos"])
+
+Db = Annotated[Session, Depends(get_session)]
+
+
+def _summary(order: Order) -> dict[str, Any]:
+    return {
+        "id": order.id,
+        "reference": order.reference,
+        "status": order.status,
+        "source": order.source,
+        "customer": order.customer.name if order.customer else None,
+        "line_count": len(order.lines),
+        "needs_review": order.status is OrderStatus.PENDIENTE_REVISION,
+        "created_at": order.created_at,
+        "updated_at": order.updated_at,
+    }
+
+
+def _detail(session: Session, order: Order) -> dict[str, Any]:
+    stock = service.stock_for(session, order.lines)
+    route = session.scalar(
+        select(PickingRoute)
+        .where(
+            PickingRoute.order_id == order.id,
+            PickingRoute.status.not_in([RouteStatus.ANULADA, RouteStatus.RECALCULADA]),
+        )
+        .order_by(PickingRoute.id.desc())
+        .limit(1)
+    )
+    return {
+        **_summary(order),
+        "customer_phone": order.customer.phone if order.customer else None,
+        "raw_text": order.raw_text,
+        "review_reasons": order.review_reasons,
+        "lines": [
+            {
+                "id": ln.id,
+                "product_id": ln.product_id,
+                "product_code": ln.product.code if ln.product else None,
+                "product_name": ln.product.name if ln.product else None,
+                "product_text": ln.product_text,
+                "quantity": ln.quantity,
+                "confidence": ln.confidence,
+                "available": stock.get(ln.product_id, 0) if ln.product_id else None,
+            }
+            for ln in order.lines
+        ],
+        "events": [
+            {
+                "from_status": e.from_status,
+                "to_status": e.to_status,
+                "actor": e.actor,
+                "note": e.note,
+                "created_at": e.created_at,
+            }
+            for e in order.events
+        ],
+        "route": {"id": route.id, "status": route.status} if route else None,
+    }
+
+
+@router.get("/orders", dependencies=[Depends(require("orders.view"))])
+def list_orders(
+    session: Db, status: OrderStatus | None = None, since: datetime | None = None
+) -> list[dict[str, Any]]:
+    query = (
+        select(Order)
+        .options(selectinload(Order.lines), selectinload(Order.customer))
+        .order_by(Order.created_at.desc(), Order.id.desc())
+    )
+    if status:
+        query = query.where(Order.status == status)
+    if since:
+        # >= para no perder cambios con la misma marca; el panel deduplica por id.
+        query = query.where(
+            Order.updated_at >= (since if since.tzinfo else since.replace(tzinfo=UTC))
+        )
+    return [_summary(o) for o in session.scalars(query)]
+
+
+@router.get("/orders/{order_id}", dependencies=[Depends(require("orders.view"))])
+def order_detail(order_id: int, session: Db) -> dict[str, Any]:
+    return _detail(session, service.get_order(session, order_id))
+
+
+@router.post("/orders", status_code=201)
+def create_order(
+    data: ManualOrder, session: Db, user: Annotated[User, Depends(require("orders.create"))]
+) -> dict[str, Any]:
+    order = service.create_manual_order(session, data, user)
+    session.commit()
+    return _detail(session, order)
+
+
+@router.put("/orders/{order_id}/lines", dependencies=[Depends(require("orders.review"))])
+def put_lines(order_id: int, data: ReplaceLines, session: Db) -> dict[str, Any]:
+    order = service.replace_lines(session, order_id, data.lines)
+    session.commit()
+    return _detail(session, order)
+
+
+@router.post("/orders/{order_id}/status")
+def post_status(
+    order_id: int,
+    data: StatusChange,
+    session: Db,
+    user: Annotated[User, Depends(require("orders.update_status"))],
+) -> dict[str, Any]:
+    order = service.change_status(session, order_id, data.status, user, data.note)
+    session.commit()
+    return _detail(session, order)
+
+
+@router.get("/customers", dependencies=[Depends(require("orders.view"))])
+def customers(session: Db) -> list[dict[str, Any]]:
+    rows = session.scalars(select(Customer).order_by(Customer.name))
+    return [{"id": c.id, "name": c.name, "phone": c.phone} for c in rows]
+
+
+# El selector de producto del panel no depende de la API de almacén.
+@router.get("/products", dependencies=[Depends(require("orders.view"))])
+def products(session: Db) -> list[dict[str, Any]]:
+    rows = session.scalars(select(Product).order_by(Product.name))
+    return [{"id": p.id, "code": p.code, "name": p.name, "unit": p.unit} for p in rows]

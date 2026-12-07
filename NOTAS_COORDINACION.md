@@ -43,7 +43,25 @@ Decisiones, cambios de contrato y estado de cada trabajo. Cada agente escribe **
 
 ## Pedidos
 
-(notas del agente de pedidos)
+**03 pedidos listo para revisar** (7 dic). 59 pruebas en verde (núcleo incluido) y `ruff` limpio. Pasos 2, 3 y 6 del guion comprobados en Firefox con `simular_hermes.sh` y `check_availability` simulado.
+
+Cambios fuera de lo evidente:
+- **Columna nueva** `customers.verified` (bloque Pedidos de `models.py`): `False` en los clientes que da de alta Hermes, hasta que se les confirma un pedido. Así su segundo mensaje no se confirma solo. Una BD local anterior necesita `make reset-demo`.
+- Endpoint extra `GET /api/products` (selector de producto). `auth.py` no ha cambiado.
+
+Decisiones:
+- El pedido manual entra en «En revisión» y se confirma con el botón.
+- El % de confirmados solos es sobre todos los pedidos creados hoy, también los manuales.
+- `external_id` repetido con otro teléfono → `422`, sin revelar el pedido.
+
+Sin comprobar (para la integración):
+- «Comparar heurísticas», «Generar ruta» y «Ver ruta» contra Almacén real (solo he leído su código: las formas coinciden).
+- Aspecto con los estilos de Web (no se ha probado a 360 px ni en Chrome).
+- El seed de las pruebas usa el 9 dic fijo; las pruebas de `since` y del resumen no dependen del reloj.
+
+Riesgos:
+- La confirmación automática no reserva stock: si `check_availability` no descuenta los pedidos confirmados sin ruta, dos pedidos pueden confirmarse sobre las mismas unidades.
+- La referencia es «último id + 1»; ante un choque, la integración reintenta una vez.
 
 
 

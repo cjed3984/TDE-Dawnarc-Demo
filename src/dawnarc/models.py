@@ -66,6 +66,8 @@ class Customer(Base):
     name: Mapped[str] = mapped_column(String(120))
     phone: Mapped[str] = mapped_column(String(15), unique=True)
     city: Mapped[str] = mapped_column(String(80), default="Málaga")
+    # False = lo dio de alta Hermes y nadie le ha confirmado un pedido todavía.
+    verified: Mapped[bool] = mapped_column(default=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
 
