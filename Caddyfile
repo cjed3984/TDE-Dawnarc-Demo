@@ -1,0 +1,22 @@
+{$DAWNARC_DOMAIN} {
+	encode zstd gzip
+
+	# La API de Hermes no se expone a internet: Hermes entra por 127.0.0.1:8000.
+	respond /api/integration/* 404
+
+	@protected {
+		path /panel /panel/* /api/*
+		not path /api/health /api/public/* /api/integration/*
+	}
+	basic_auth @protected {
+		{$DAWNARC_PANEL_USER} {$DAWNARC_PANEL_HASH}
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy same-origin
+		X-Frame-Options DENY
+	}
+
+	reverse_proxy dawnarc:8000
+}
