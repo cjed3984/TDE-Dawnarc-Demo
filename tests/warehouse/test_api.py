@@ -1,15 +1,13 @@
-"""Servicio y API de almacén, con Pedidos simulado (monkeypatch)."""
+"""Servicio y API de almacén, con el servicio de pedidos real."""
 
 from __future__ import annotations
 
 from typing import Any
 
-import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from dawnarc.errors import DomainError
 from dawnarc.models import (
     Inventory,
     Order,
@@ -19,30 +17,11 @@ from dawnarc.models import (
     Product,
     StockMovement,
 )
-from dawnarc.orders import service as orders_service
 from dawnarc.warehouse import service
 from tests.conftest import user_headers
 
 GERENTE, GESTOR, ENCARGADO, LUIS, ANA = map(user_headers, (1, 2, 3, 4, 5))
 W = "/api/warehouse"
-
-
-@pytest.fixture(autouse=True)
-def fake_orders(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, int, int]]:
-    calls: list[tuple[str, int, int]] = []
-
-    def fake(name: str, status: OrderStatus):  # type: ignore[no-untyped-def]
-        def run(session: Session, order_id: int, user_id: int) -> None:
-            calls.append((name, order_id, user_id))
-            order = session.get(Order, order_id)
-            assert order is not None
-            order.status = status
-
-        monkeypatch.setattr(orders_service, name, run)
-
-    fake("mark_prepared", OrderStatus.PREPARADO)
-    fake("mark_route_cancelled", OrderStatus.CONFIRMADO)
-    return calls
 
 
 def new_order(session: Session, *lines: tuple[str, int], ref: str = "PED-9001") -> Order:
@@ -67,6 +46,17 @@ def stock_of(session: Session, code: str) -> int:
     return session.scalar(query) or 0
 
 
+def movements_of(session: Session, order: Order) -> int:
+    query = select(func.count(StockMovement.id)).where(StockMovement.order_id == order.id)
+    return session.scalar(query) or 0
+
+
+def last_event(session: Session, order: Order) -> tuple[OrderStatus, str]:
+    session.expire_all()
+    event = order.events[-1]
+    return event.to_status, event.actor
+
+
 def generate(client: TestClient, order: Order, **body: Any) -> dict[str, Any]:
     body.setdefault("assigned_user_id", 4)
     res = client.post(f"{W}/orders/{order.id}/routes", json=body, headers=ENCARGADO)
@@ -79,9 +69,7 @@ def confirm(client: TestClient, route: dict[str, Any], seq: int, code: str, who=
     return client.post(url, json={"scanned_code": code}, headers=who)
 
 
-def test_full_picking_flow(
-    client: TestClient, seeded: Session, fake_orders: list[tuple[str, int, int]]
-) -> None:
+def test_full_picking_flow(client: TestClient, seeded: Session) -> None:
     order = new_order(seeded, ("PRD-0001", 3), ("PRD-0014", 2), ("PRD-0023", 1))
     before = stock_of(seeded, "PRD-0001"), stock_of(seeded, "PRD-0014")
     route = generate(client, order)
@@ -111,24 +99,21 @@ def test_full_picking_flow(
     moves = client.get(f"{W}/movements?order_id={order.id}", headers=LUIS).json()
     assert sorted(m["quantity"] for m in moves) == [-3, -2]
     assert {m["reason"] for m in moves} == {"SALIDA_PEDIDO"}
-    assert fake_orders == [("mark_prepared", order.id, 4)]
+    assert last_event(seeded, order) == (OrderStatus.PREPARADO, "Luis")
+    assert order.status == OrderStatus.PREPARADO
     assert confirm(client, route, last["seq"], last["location_code"]).status_code == 409
 
 
-def test_completion_is_atomic(
-    client: TestClient, seeded: Session, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_completion_is_atomic(client: TestClient, seeded: Session) -> None:
     order = new_order(seeded, ("PRD-0001", 3))
     route = generate(client, order)
     before = stock_of(seeded, "PRD-0001")
-
-    def boom(*_: object) -> None:
-        raise DomainError("TRANSICION_NO_PERMITIDA", "no")
-
-    monkeypatch.setattr(orders_service, "mark_prepared", boom)
+    seeded.refresh(order)
+    order.status = OrderStatus.CONFIRMADO  # así el mark_prepared real rechaza la transición
+    seeded.commit()
     assert confirm(client, route, 1, route["stops"][0]["location_code"]).status_code == 409
     assert stock_of(seeded, "PRD-0001") == before
-    assert seeded.scalar(select(func.count(StockMovement.id))) == 0
+    assert movements_of(seeded, order) == 0
     again = client.get(f"{W}/routes/{route['id']}", headers=LUIS).json()
     assert again["status"] == "GENERADA" and again["n_picked"] == 0
 
@@ -148,7 +133,7 @@ def test_completion_without_stock_changes_nothing(client: TestClient, seeded: Se
     seeded.commit()
     res = confirm(client, route, 1, stop["location_code"])
     assert res.status_code == 409 and res.json()["code"] == "STOCK_INSUFICIENTE"
-    assert seeded.scalar(select(func.count(StockMovement.id))) == 0
+    assert movements_of(seeded, order) == 0
 
 
 def test_permissions(client: TestClient, seeded: Session) -> None:
@@ -160,7 +145,8 @@ def test_permissions(client: TestClient, seeded: Session) -> None:
     assert client.get(url, headers=LUIS).status_code == 200
     assert client.get(url, headers=ANA).status_code == 403
     assert client.get(f"{W}/routes", headers=ANA).json() == []
-    assert [r["id"] for r in client.get(f"{W}/routes", headers=LUIS).json()] == [route["id"]]
+    mine = client.get(f"{W}/routes?order_id={order.id}", headers=LUIS).json()
+    assert [r["id"] for r in mine] == [route["id"]]
     code = route["stops"][0]["location_code"]
     assert confirm(client, route, 1, code, who=ANA).status_code == 403
     assert confirm(client, route, 1, code, who=GERENTE).status_code == 403
@@ -189,9 +175,7 @@ def test_create_route_errors(client: TestClient, seeded: Session) -> None:
     assert code({}) == "PEDIDO_NO_CONFIRMADO"
 
 
-def test_recalculate_and_cancel(
-    client: TestClient, seeded: Session, fake_orders: list[tuple[str, int, int]]
-) -> None:
+def test_recalculate_and_cancel(client: TestClient, seeded: Session) -> None:
     order = new_order(seeded, ("PRD-0001", 3), ("PRD-0014", 2))
     old = generate(client, order)
     res = client.post(
@@ -201,7 +185,7 @@ def test_recalculate_and_cancel(
     assert new["replaces_route_id"] == old["id"] and new["heuristic"] == "return"
     assert new["assigned_user_id"] == 4
     assert client.get(f"{W}/routes/{old['id']}", headers=GESTOR).json()["status"] == "RECALCULADA"
-    assert fake_orders == []
+    assert last_event(seeded, order) == (OrderStatus.EN_PREPARACION, "Rafa")
 
     body = {"status": "ANULADA"}
     res = client.patch(f"{W}/routes/{old['id']}/status", json=body, headers=GESTOR)
@@ -212,7 +196,7 @@ def test_recalculate_and_cancel(
     assert bad.status_code == 422
     res = client.patch(f"{W}/routes/{new['id']}/status", json=body, headers=GESTOR)
     assert res.json()["status"] == "ANULADA"
-    assert fake_orders == [("mark_route_cancelled", order.id, 2)]
+    assert last_event(seeded, order) == (OrderStatus.CONFIRMADO, "Marta")
     generate(client, order)  # se puede generar otra
 
 
@@ -239,7 +223,8 @@ def test_compare(client: TestClient, seeded: Session) -> None:
     distances = [r["distance"] for r in body["results"]]
     assert len(distances) == 5 and distances == sorted(distances)
     assert body["baseline_distance"] > 0
-    assert client.get(f"{W}/routes", headers=GERENTE).json() == []  # no guarda nada
+    saved = client.get(f"{W}/routes?order_id={big.id}", headers=GERENTE).json()
+    assert saved == []  # no guarda nada
 
 
 def test_manual_movements(client: TestClient, seeded: Session) -> None:
