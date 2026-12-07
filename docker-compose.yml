@@ -1,0 +1,30 @@
+services:
+  dawnarc:
+    build: .
+    env_file: .env
+    environment:
+      DAWNARC_DB_URL: sqlite:///data/dawnarc.db
+    user: "${DAWNARC_UID:-1000}"
+    volumes:
+      - ./data:/app/data
+    ports:
+      - "127.0.0.1:8000:8000"  # solo para Hermes en el host; internet entra por Caddy
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2
+    env_file: .env
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - dawnarc
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

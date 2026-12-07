@@ -1,0 +1,48 @@
+"""Configuración: variables de entorno, con `.env` como respaldo (sin dependencias extra)."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+
+def _read_dotenv(path: Path = Path(".env")) -> dict[str, str]:
+    """Lee un `.env` sencillo (CLAVE=valor). Las variables del entorno real tienen prioridad."""
+    values: dict[str, str] = {}
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return values
+    for line in lines:
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        values[key.strip()] = value.strip().strip("'\"")
+    return values
+
+
+@dataclass
+class Settings:
+    db_url: str
+    integration_key: str
+    auto_confirm: bool
+    whatsapp_number: str | None
+    seed: int
+    default_heuristic: str
+
+    @classmethod
+    def from_env(cls) -> Settings:
+        env = {**_read_dotenv(), **os.environ}
+        return cls(
+            db_url=env.get("DAWNARC_DB_URL", "sqlite:///data/dawnarc.db"),
+            integration_key=env.get("DAWNARC_INTEGRATION_KEY", ""),
+            auto_confirm=env.get("DAWNARC_AUTO_CONFIRM", "true").lower() in {"1", "true", "yes"},
+            whatsapp_number=env.get("DAWNARC_WHATSAPP_NUMBER") or None,
+            seed=int(env.get("DAWNARC_SEED", "42")),
+            default_heuristic=env.get("DAWNARC_DEFAULT_HEURISTIC", "combined"),
+        )
+
+
+settings = Settings.from_env()

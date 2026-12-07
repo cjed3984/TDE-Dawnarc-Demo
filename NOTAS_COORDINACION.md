@@ -12,15 +12,22 @@ Decisiones, cambios de contrato y estado de cada trabajo. Cada agente escribe **
 - D-06 · La landing no tiene *stub* del núcleo: la hace Web desde el principio.
 - D-07 · Entorno: un solo `.venv` en la carpeta principal **solo con dependencias** (sin instalar el proyecto). Cada *worktree* enlaza `ln -s ../dawnarc-demo-kit/.venv .venv`; pytest usa `pythonpath = ["src", "."]`, así cada *worktree* prueba su propio código.
 - D-08 · Hermes con `product_code` válido y sin `confidence` → se toma 1.0.
+- D-09 · `get_session` no hace commit: cada endpoint que escribe llama a `session.commit()`; si algo falla, se deshace todo (así «misma transacción» es literal).
+- D-10 · Fechas con `UTCDateTime` (SQLite no guarda zona): se devuelven siempre con `tzinfo=UTC`. «Hoy» en el resumen = día UTC.
+- D-11 · Usuarios con nombre corto (`Antonio`) y rol aparte; el selector muestra «Antonio (Gerente)». `order_events.actor` = nombre corto, `hermes` o `sistema`.
+- D-12 · Columnas extra del núcleo: `stock_movements.note` (el POST de movimientos lleva `note?`) y `picking_routes.created_by`.
+- D-13 · Si la BD está vacía al arrancar, la app ejecuta el seed sola (primer arranque en Docker).
+- D-14 · El seed recibe `now` (los pedidos son «de hoy y ayer»); el test de reproducibilidad fija `now`. Las rutas de los pedidos ya preparados se crean al integrar (marca `INTEGRACIÓN (senior)` en `seed.py`).
+- D-15 · Docker: el contenedor corre con `DAWNARC_UID` (por defecto 1000) para poder escribir en `./data` del host.
 
 ## Estado
 
 | Trabajo | Agente | Rama | Estado |
 |---|---|---|---|
-| 00 núcleo | senior | `main` | en curso |
+| 00 núcleo | senior | `main` | hecho (etiqueta `nucleo`) |
 | 01 almacén | `almacen` (Sonnet) | `trabajo/almacen` | en curso |
 | 02 web | `web` (Sonnet) | `trabajo/web` | en curso |
-| 03 pedidos | `pedidos` (Sonnet) | `trabajo/pedidos` | espera a `nucleo` |
+| 03 pedidos | `pedidos` (Sonnet) | `trabajo/pedidos` | en curso |
 
 ## Almacén
 

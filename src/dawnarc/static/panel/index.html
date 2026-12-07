@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DawnArc · Panel</title>
+  <link rel="icon" href="/static/img/dawnarc-favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="shell-header">
+    <strong>DawnArc</strong>
+    <nav><a href="#/">Resumen</a> · <a href="#/orders">Pedidos</a> · <a href="#/stock">Inventario</a></nav>
+    <label>Usuario <select id="user-select" aria-label="Usuario activo"></select></label>
+  </header>
+  <main id="view" tabindex="-1"></main>
+  <div class="toast-area" id="toasts" aria-live="polite"></div>
+  <footer>DawnArc es una empresa ficticia · Proyecto académico TDE · UMA 2026 · Datos de demostración</footer>
+  <script type="module">
+    import { start } from "./app.js";
+    await Promise.all([
+      import("./views/dashboard.js"),
+      import("./views/orders.js"),
+      import("./views/stock.js"),
+      import("./views/route.js"),
+      import("./views/mobile.js"),
+    ]);
+    start();
+  </script>
+</body>
+</html>
