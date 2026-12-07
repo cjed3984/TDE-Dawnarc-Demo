@@ -31,8 +31,20 @@ Decisiones, cambios de contrato y estado de cada trabajo. Cada agente escribe **
 
 ## Almacén
 
-(notas del agente de almacén)
-
+- **01 almacén listo para revisar** (fases A y B). Geometría, heurísticas, asignación, servicio, API `/api/warehouse/...` y vistas `#/stock`, `#/routes/:id`, `#/m`, `#/m/:id` y `map.js`. Sin columnas nuevas en `models.py` ni acciones nuevas en `auth.py`. Ningún `NotImplementedError` propio.
+- Probado en Firefox (con `mark_prepared`/`mark_route_cancelled` simulados) con el panel provisional y con el de `trabajo/web` (commit `e97c453`): ruta de 12 paradas, comparar, recalcular, móvil a 360 px, escaneo erróneo, stock descontado, entrada manual. Anular solo está probado por API.
+- **Para Pedidos** · respuestas que consume el detalle del pedido:
+  - `POST /api/warehouse/orders/{id}/compare` → `{order_id, reference, baseline_distance, results: [{heuristic, name, distance, improvement_pct}], shortages: [{line_id, product_id, product_name, requested, available}]}` (`results` ya viene ordenado por distancia).
+  - `POST /api/warehouse/orders/{id}/routes` con `{heuristic?, assigned_user_id?}` → `201` y el detalle de la ruta; el id es **`id`** (no `route_id`).
+  - `GET /api/heuristics` → `[{key, name, description}]`; `GET /api/warehouse/products?q=` → `[{id, code, name, unit, min_stock, stock, below_min, locations}]` (vale como buscador de productos).
+  - `create_picking_route` cambia el pedido a `EN_PREPARACION` y crea su `order_events` (no hay función de Pedidos para eso).
+  - `warehouse.service` importa `orders.service` dentro de las funciones, así que Pedidos puede importar `check_availability` arriba sin ciclo.
+- **Para integrar (seed):** `create_picking_route(session, order_id, user_id, assigned_user_id=...)` y `confirm_stop(session, route_id, seq, scanned_code, user)`; ninguna hace commit. Completar una ruta descuenta stock.
+- `DECISIÓN`: las rutas activas **reservan** stock (`check_availability` y la asignación lo restan). El stock real baja solo al completar.
+- `DECISIÓN`: si no hay stock de ninguna línea no se crea la ruta (`409 SIN_STOCK`). Si al completar falta stock (ajuste manual de por medio), `409 STOCK_INSUFICIENTE` y no cambia nada.
+- `DECISIÓN`: recalcular sin `heuristic` usa la de por defecto y conserva el operario. No se puede reasignar una ruta (anular y generar otra).
+- `DECISIÓN`: el parámetro `locations` de `allocate()` es `{location_id: (aisle, position)}`.
+- No hecho: QR, `docs/heuristics.md` (la variante de dos lados está documentada en `routing/two_sided.py`), control de `locations.capacity` en las entradas, CLI.
 
 
 ## Web
