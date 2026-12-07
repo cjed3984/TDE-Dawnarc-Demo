@@ -20,6 +20,7 @@ Decisiones, cambios de contrato y estado de cada trabajo. Cada agente escribe **
 - D-14 · El seed recibe `now` (los pedidos son «de hoy y ayer»); el test de reproducibilidad fija `now`. Las rutas de los pedidos ya preparados se crean al integrar (marca `INTEGRACIÓN (senior)` en `seed.py`).
 - D-16 · Revisión (ponytail-review sobre main): la confirmación (automática y manual) descuenta lo prometido a otros pedidos `CONFIRMADO` sin ruta; `check_availability` no cambia de contrato. Recalcular solo en `GENERADA` (`409 RUTA_EN_CURSO`; en curso: anular y generar otra). Las pruebas de pedidos usan el `check_availability` real (sin *stubs*).
 - D-17 · Pruebas en navegador del senior con Firefox por Marionette (cliente propio en el *scratchpad*, fuera del repo): guion completo con clics, de la llegada del pedido al stock descontado.
+- D-18 · Despliegue (8 dic 2026): VPS Debian 13 sin WordPress (solo Hermes). SSH solo con clave y sin root, ufw (22 limitado, 80, 443), actualizaciones automáticas, Docker oficial con `no-new-privileges`. Demo en `/srv/dawnarc` (código de root), usuarios de sistema `dawnarc` (901) y `dawnarc-caddy` (902), dominio `62.83.175.55.sslip.io` con certificado de Let's Encrypt. La app solo en red interna sin salida; Caddy publica `127.0.0.1:8000` solo con la API de Hermes. CSP sin scripts en línea (`theme.js`, `main.js`). Modelo completo en `docs/instalacion_y_despliegue.md` §4.
 - D-15 · Docker: el contenedor corre con `DAWNARC_UID` (por defecto 1000) para poder escribir en `./data` del host.
 
 ## Estado
