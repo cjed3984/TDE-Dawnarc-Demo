@@ -30,7 +30,10 @@ Decisiones, cambios de contrato y estado de cada trabajo. Cada agente escribe **
 
 ## Web
 
-(notas del agente web)
+- Fase A lista, espero al núcleo (`nucleo` aún no existe). Landing revisada en Firefox a 360, 768 y 1440 px (~93 kB).
+- DECISIÓN: la foto de Hermes no se copia (la landing no la usa y pesa 835 kB).
+- DECISIÓN: `og:image` es una ruta relativa porque aún no hay dominio; algunos previsualizadores exigen URL absoluta.
+- Sin comprobar: Chrome, animaciones en movimiento (capturas con `prefers-reduced-motion`) y el vídeo (no hay `anuncio.mp4`; tampoco subtítulos).
 
 
 
