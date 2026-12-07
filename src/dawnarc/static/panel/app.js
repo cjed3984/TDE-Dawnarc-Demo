@@ -7,7 +7,7 @@ let cleanup = null;
 let users = [];
 const USER_KEY = "dawnarc.userId";
 const THEME_KEY = "dawnarc.theme";
-const ROLES = { GERENTE: "Gerente", GESTOR_ALMACEN: "Gestión de almacén", ENCARGADO: "Encargado", MOZO: "Mozo de almacén" };
+const ROLES = { GERENTE: "Gerente", GESTOR_ALMACEN: "Gestión de almacén", ENCARGADO: "Encargado", MOZO: "Mozo" };
 const TITLES = [
   [/^#\/$/, "Resumen"],
   [/^#\/orders$/, "Pedidos"],
