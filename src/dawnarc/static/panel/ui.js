@@ -18,9 +18,11 @@ export function el(tag, attrs = {}, ...children) {
 export function toast(message, kind = "info") {
   const area = document.getElementById("toasts");
   if (!area) return;
-  const node = el("div", { class: `toast toast--${kind}`, role: kind === "danger" ? "alert" : "status" }, message);
+  // El polling puede repetir el mismo error cada 3 s: no se apilan.
+  if ([...area.children].some((n) => n.textContent === message)) return;
+  const node = el("div", { class: `toast toast--${kind}`, role: kind === "danger" ? "alert" : null }, message);
   area.append(node);
-  setTimeout(() => node.remove(), 4000);
+  setTimeout(() => node.remove(), kind === "danger" ? 6000 : 4000);
 }
 
 const STATUS = {
@@ -41,7 +43,5 @@ const STATUS = {
 
 export function statusBadge(status) {
   const [label, color] = STATUS[status] ?? [status, "grey"];
-  const node = el("span", { class: `badge-status badge-status--${color}` }, label);
-  node.style.background = `var(--${color === "pink" ? "accent" : color})`;
-  return node;
+  return el("span", { class: `badge-status pill pill--${color}` }, label);
 }
