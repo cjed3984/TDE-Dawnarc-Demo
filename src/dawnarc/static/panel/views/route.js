@@ -75,9 +75,9 @@ registerView("#/routes/:id", (container, { id }) => {
     const stops = route.stops.map((s) =>
       el("tr", {},
         el("td", {}, el("span", { class: "dot" }, s.seq)),
-        el("td", {}, s.location_code),
-        el("td", {}, s.items.map((i) => el("div", {}, `${i.quantity} × ${i.product_name}`))),
-        el("td", {}, el("span", { class: `pill pill--${s.status === "RECOGIDA" ? "teal" : "grey"}` }, s.status === "RECOGIDA" ? "Recogida" : "Pendiente"))));
+        el("td", {}, s.location_code,
+          el("div", {}, el("span", { class: `pill pill--${s.status === "RECOGIDA" ? "teal" : "grey"}` }, s.status === "RECOGIDA" ? "Recogida" : "Pendiente"))),
+        el("td", {}, s.items.map((i) => el("div", {}, `${i.quantity} × ${i.product_name}`)))));
     const focused = document.activeElement?.id;
     page.replaceChildren(
       el("div", { class: "page-header" },
@@ -100,7 +100,7 @@ registerView("#/routes/:id", (container, { id }) => {
         el("div", { class: "card" }, createMap(layout, route)),
         el("div", { class: "card" }, el("h2", { class: "card-title" }, "Paradas"),
           el("table", { class: "table table--compact" },
-            el("thead", {}, el("tr", {}, ...["Nº", "Ubicación", "Productos", "Estado"].map((t) => el("th", {}, t)))),
+            el("thead", {}, el("tr", {}, ...["Nº", "Ubicación", "Productos"].map((t) => el("th", {}, t)))),
             el("tbody", {}, stops)))),
       actions(route) ?? "");
     if (focused) document.getElementById(focused)?.focus();
