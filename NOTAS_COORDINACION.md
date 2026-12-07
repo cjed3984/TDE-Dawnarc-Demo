@@ -54,6 +54,9 @@ Decisiones, cambios de contrato y estado de cada trabajo. Cada agente escribe **
 
 ## Web
 
+- **Senior: pulido visual listo para revisar** (sin push). Revisado a 360, 768 y 1440 px en claro y oscuro. Cambios en `styles.css` (tablero entero a 1440; a 360, `summary` de 48 px, tablas más compactas con sombra si quedan columnas por deslizar) y en `app.js` (rol «Mozo», para que quepa en el selector).
+- Para Almacén: a 360 px, `#/stock` no cabe entero («Mínimo», «Motivo» y «Usuario» quedan deslizando); si molesta, hay que quitar o apilar columnas en `views/stock.js`.
+- Para Pedidos: el historial repite el autor («Recibido por Hermes · hermes»).
 - **02 web listo para revisar** (fases A y B). Landing (~93 kB) y panel revisados en Firefox; `make test` en verde.
 - Para Pedidos y Almacén: `render` recibe un `div` nuevo en cada visita (una respuesta tardía no pinta sobre otra vista); `render` debe devolver el *cleanup* de forma síncrona (no `async`), o el *polling* no se parará. Catálogo en `#/design`. Las tablas anchas, dentro de `.card`. `toast` no apila mensajes idénticos.
 - Para Almacén: `index.html` no importa `map.js` (aún no existe); impórtalo desde tus vistas.
