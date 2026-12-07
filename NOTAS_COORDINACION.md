@@ -24,7 +24,9 @@ Decisiones, cambios de contrato y estado de cada trabajo. Cada agente escribe **
 
 ## Almacén
 
-(notas del agente de almacén)
+- 01 almacén · **Fase A lista, espero al núcleo.** Geometría, heurísticas, asignación y sus pruebas (30 en verde, cobertura 99 %, `mypy --strict` y `ruff` limpios).
+- `DECISIÓN`: el parámetro `locations` de `allocate()` es `{location_id: (aisle, position)}` (la especificación no fijaba su tipo).
+- `.venv` es un enlace simbólico y `.gitignore` solo ignora la carpeta `.venv/`: sale como sin seguimiento. Pido al senior (o núcleo) cambiarlo a `.venv`.
 
 
 
