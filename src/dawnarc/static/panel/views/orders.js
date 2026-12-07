@@ -58,11 +58,11 @@ function lineEditor(products, initial, onChange = () => {}) {
     const quantity = el("input", {
       class: "input", type: "number", min: 1, max: 999, step: 1, value: line.quantity ?? 1,
     });
-    const row = el("div", { class: "row" });
+    const row = el("div", { class: "stack" });
     row.append(
       field(line.product_id === null ? `Producto (pedía «${line.product_text}»)` : "Producto", product),
-      field("Cantidad", quantity),
-      button("Quitar", () => { row.remove(); onChange(); }, "btn--ghost"),
+      el("div", { class: "row" }, field("Cantidad", quantity),
+        button("Quitar", () => { row.remove(); onChange(); }, "btn--ghost")),
     );
     row.read = () => ({ product_id: byLabel.get(product.value), quantity: Number(quantity.value) });
     rows.append(row);
@@ -92,6 +92,8 @@ registerView("#/orders", (container) => {
   const cards = new Map();
   const openColumns = new Set();
   const board = el("div", { class: "board" });
+  const closed = el("div", { class: "grid-2" });
+  const columns = el("div", { class: "stack" }, board, closed);
   const form = el("div");
   const empty = el("p", { class: "empty", hidden: true },
     "Aún no hay pedidos. Escribe al WhatsApp de la demo para crear uno.");
@@ -107,7 +109,8 @@ registerView("#/orders", (container) => {
       el("div", { class: "row" },
         el("span", { class: `pill pill--${order.source === "WHATSAPP" ? "teal" : "grey"}` },
           order.source === "WHATSAPP" ? "💬 WhatsApp" : "✍️ Manual"),
-        el("span", {}, `${order.line_count} ${order.line_count === 1 ? "línea" : "líneas"}`),
+      ),
+      el("div", {}, `${order.line_count} ${order.line_count === 1 ? "línea" : "líneas"} · `,
         el("span", { dataset: { created: order.created_at } }, age(order.created_at))),
     );
   }
@@ -115,7 +118,7 @@ registerView("#/orders", (container) => {
   function draw() {
     const focused = document.activeElement?.getAttribute?.("href");
     const sorted = [...orders.values()].sort((a, b) => b.id - a.id);
-    board.replaceChildren(...COLUMNS.map(([status, title, folded]) => {
+    const nodesByColumn = COLUMNS.map(([status, title, folded]) => {
       const mine = sorted.filter((o) => o.status === status);
       const nodes = mine.map((o) => {
         if (!cards.has(o.id)) cards.set(o.id, card(o));
@@ -126,9 +129,11 @@ registerView("#/orders", (container) => {
       return el("details", {
         class: "board-col", open: openColumns.has(status),
         ontoggle: (e) => openColumns[e.target.open ? "add" : "delete"](status),
-      }, el("summary", { class: "card-title" }, heading), nodes);
-    }));
-    if (focused) board.querySelector(`[href="${focused}"]`)?.focus();
+      }, el("summary", { class: "card-title", style: "padding: 12px 0; cursor: pointer" }, heading), nodes);
+    });
+    board.replaceChildren(...nodesByColumn.filter((n) => n.tagName === "SECTION"));
+    closed.replaceChildren(...nodesByColumn.filter((n) => n.tagName === "DETAILS"));
+    if (focused) columns.querySelector(`[href="${focused}"]`)?.focus();
     empty.hidden = orders.size > 0;
   }
 
@@ -155,7 +160,7 @@ registerView("#/orders", (container) => {
       }
       since = changed.reduce((max, o) => Math.max(max, Date.parse(o.updated_at)), since ?? 0);
       if (dirty) draw();
-      for (const node of board.querySelectorAll("[data-created]")) node.textContent = age(node.dataset.created);
+      for (const node of columns.querySelectorAll("[data-created]")) node.textContent = age(node.dataset.created);
     } catch { /* api() ya ha avisado; se reintenta */ }
     if (alive) timer = setTimeout(poll, POLL_MS);
   }
@@ -184,7 +189,7 @@ registerView("#/orders", (container) => {
     el("div", { class: "page-header row" },
       el("h1", { class: "page-title" }, "Pedidos"),
       canManage() && button("Nuevo pedido", () => openForm().catch(() => {}), "btn--primary")),
-    form, empty, board));
+    form, empty, columns));
   poll();
   return () => { alive = false; clearTimeout(timer); };
 });
@@ -323,11 +328,10 @@ registerView("#/orders/:id", (container, { id }) => {
 
     // replaceChildren no ignora null/false como el(): se filtran.
     page.replaceChildren(...[
-      el("div", { class: "page-header" },
-        el("a", { class: "kicker", href: "#/orders" }, "← Pedidos"),
-        el("div", { class: "row" },
-          el("h1", { class: "page-title" }, `${order.reference} · ${order.customer ?? "Sin cliente"}`),
-          statusBadge(order.status))),
+      el("div", { class: "row" }, el("a", { class: "btn btn--ghost", href: "#/orders" }, "← Pedidos")),
+      el("div", { class: "row" },
+        el("h1", { class: "page-title" }, `${order.reference} · ${order.customer ?? "Sin cliente"}`),
+        statusBadge(order.status)),
       order.review_reasons.length > 0 && order.status === "PENDIENTE_REVISION" && el("div", { class: "note" },
         el("strong", {}, "Hay que revisarlo:"),
         el("ul", {}, order.review_reasons.map((r) => el("li", {}, r)))),
