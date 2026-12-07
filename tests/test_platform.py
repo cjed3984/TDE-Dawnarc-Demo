@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from dawnarc import models
 from dawnarc.auth import ACTIONS, require
 from dawnarc.db import Base, make_engine
-from dawnarc.seed import seed
+from dawnarc.seed import AFTER_ROUTE, seed
 from tests.conftest import SEED_NOW, TEST_KEY
 
 
@@ -136,5 +136,15 @@ def test_seed_contents(seeded: Session) -> None:
         assert order.events[0].from_status is None
         assert order.events[-1].to_status is order.status
         assert all(e.created_at <= SEED_NOW for e in order.events)
+    # Los pedidos ya preparados llevan su ruta completada y sus salidas de stock (servicios reales).
+    for order in s.scalars(select(models.Order).where(models.Order.status.in_(AFTER_ROUTE))):
+        routes = s.scalars(
+            select(models.PickingRoute).where(models.PickingRoute.order_id == order.id)
+        )
+        assert [r.status for r in routes] == [models.RouteStatus.COMPLETADA], order.reference
+        exits = s.scalars(
+            select(models.StockMovement).where(models.StockMovement.order_id == order.id)
+        )
+        assert {m.reason for m in exits} == {models.MovementReason.SALIDA_PEDIDO}, order.reference
     assert faro.created_at.tzinfo is not None
     assert faro.created_at.astimezone(UTC) < datetime(2026, 12, 9, 10, 0, tzinfo=UTC)

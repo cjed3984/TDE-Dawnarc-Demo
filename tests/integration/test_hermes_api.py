@@ -145,3 +145,17 @@ def test_status_queries(client: TestClient, seeded: Session) -> None:
     assert [o["reference"] for o in last] == ["PED-0010"]
     assert client.get(f"{URL}/orders?phone=34600005555", headers=KEY).json() == []
     assert client.get(f"{URL}/orders?phone={PHONE}&limit=11", headers=KEY).status_code == 422
+
+
+def test_stock_promised_to_confirmed_orders_is_not_offered_twice(
+    client: TestClient, seeded: Session
+) -> None:
+    # 80 packs de agua en el seed: el primer pedido de 50 se confirma solo, el segundo no.
+    big = {**AGUA, "quantity": 50}
+    first = post(client, payload("wamid.big1", lines=[big])).json()
+    assert first["status"] == "CONFIRMADO"
+    second = post(client, payload("wamid.big2", lines=[big])).json()
+    assert second["status"] == "PENDIENTE_REVISION"
+    assert second["review_reasons"] == [
+        "De Agua mineral 1,5 L (pack de 6) solo hay 30 (pack) y pide 50"
+    ]

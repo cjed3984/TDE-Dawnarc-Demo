@@ -35,6 +35,7 @@ registerView("#/routes/:id", (container, { id }) => {
 
   function actions(route) {
     const active = route.status === "GENERADA" || route.status === "EN_CURSO";
+    const fresh = route.status === "GENERADA";
     if (!STAFF.includes(currentUser()?.role)) return null;
     const select = el("select", { class: "select", id: "heuristic" },
       heuristics.map((h) => el("option", { value: h.key, selected: h.key === route.heuristic }, h.name)));
@@ -48,8 +49,9 @@ registerView("#/routes/:id", (container, { id }) => {
         }, "Comparar heurísticas")),
       compareBox,
       active && el("div", { class: "row" },
-        el("label", { class: "field", for: "heuristic" }, el("span", { class: "field-label" }, "Heurística"), select),
-        el("button", {
+        // Solo antes de empezar: con paradas recogidas, recalcular haría repetirlas.
+        fresh && el("label", { class: "field", for: "heuristic" }, el("span", { class: "field-label" }, "Heurística"), select),
+        fresh && el("button", {
           class: "btn btn--primary", type: "button",
           onclick: () => act(async () => {
             const next = await api(`/api/warehouse/routes/${route.id}/recalculate`, { method: "POST", body: { heuristic: select.value } });

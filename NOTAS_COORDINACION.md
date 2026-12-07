@@ -18,6 +18,8 @@ Decisiones, cambios de contrato y estado de cada trabajo. Cada agente escribe **
 - D-12 · Columnas extra del núcleo: `stock_movements.note` (el POST de movimientos lleva `note?`) y `picking_routes.created_by`.
 - D-13 · Si la BD está vacía al arrancar, la app ejecuta el seed sola (primer arranque en Docker).
 - D-14 · El seed recibe `now` (los pedidos son «de hoy y ayer»); el test de reproducibilidad fija `now`. Las rutas de los pedidos ya preparados se crean al integrar (marca `INTEGRACIÓN (senior)` en `seed.py`).
+- D-16 · Revisión (ponytail-review sobre main): la confirmación (automática y manual) descuenta lo prometido a otros pedidos `CONFIRMADO` sin ruta; `check_availability` no cambia de contrato. Recalcular solo en `GENERADA` (`409 RUTA_EN_CURSO`; en curso: anular y generar otra). Las pruebas de pedidos usan el `check_availability` real (sin *stubs*).
+- D-17 · Pruebas en navegador del senior con Firefox por Marionette (cliente propio en el *scratchpad*, fuera del repo): guion completo con clics, de la llegada del pedido al stock descontado.
 - D-15 · Docker: el contenedor corre con `DAWNARC_UID` (por defecto 1000) para poder escribir en `./data` del host.
 
 ## Estado
@@ -25,9 +27,9 @@ Decisiones, cambios de contrato y estado de cada trabajo. Cada agente escribe **
 | Trabajo | Agente | Rama | Estado |
 |---|---|---|---|
 | 00 núcleo | senior | `main` | hecho (etiqueta `nucleo`) |
-| 01 almacén | `almacen` (Sonnet) | `trabajo/almacen` | en curso |
-| 02 web | `web` (Sonnet) | `trabajo/web` | en curso |
-| 03 pedidos | `pedidos` (Sonnet) | `trabajo/pedidos` | en curso |
+| 01 almacén | `almacen` (Sonnet) | `trabajo/almacen` | fusionado |
+| 02 web | `web` (Sonnet) | `trabajo/web` | fusionado |
+| 03 pedidos | `pedidos` (Sonnet) | `trabajo/pedidos` | fusionado |
 
 ## Almacén
 

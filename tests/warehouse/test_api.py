@@ -177,6 +177,12 @@ def test_create_route_errors(client: TestClient, seeded: Session) -> None:
 
 def test_recalculate_and_cancel(client: TestClient, seeded: Session) -> None:
     order = new_order(seeded, ("PRD-0001", 3), ("PRD-0014", 2))
+    started = generate(client, order)
+    confirm(client, started, 1, started["stops"][0]["location_code"])
+    res = client.post(f"{W}/routes/{started['id']}/recalculate", json={}, headers=GESTOR)
+    assert res.json()["code"] == "RUTA_EN_CURSO"  # con paradas recogidas no se recalcula
+    client.patch(f"{W}/routes/{started['id']}/status", json={"status": "ANULADA"}, headers=GESTOR)
+
     old = generate(client, order)
     res = client.post(
         f"{W}/routes/{old['id']}/recalculate", json={"heuristic": "return"}, headers=GESTOR

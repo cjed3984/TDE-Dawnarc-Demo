@@ -83,12 +83,30 @@ def _totals(lines: list[OrderLine]) -> dict[int, int]:
     return totals
 
 
+def _promised(session: Session, lines: list[OrderLine]) -> dict[int, int]:
+    """Unidades ya prometidas a OTROS pedidos confirmados que aún no tienen ruta (los que
+    están en preparación ya las reservan con su ruta, y check_availability las descuenta)."""
+    own = [ln.order_id for ln in lines if ln.order_id is not None]
+    rows = session.execute(
+        select(OrderLine.product_id, func.sum(OrderLine.quantity))
+        .join(Order)
+        .where(
+            Order.status == S.CONFIRMADO,
+            Order.id.not_in(own),
+            OrderLine.product_id.in_(_totals(lines)),
+        )
+        .group_by(OrderLine.product_id)
+    )
+    return {product_id: int(total) for product_id, total in rows}
+
+
 def _line_problems(session: Session, lines: list[OrderLine]) -> list[str]:
-    """Productos sin reconocer y falta de stock (sumando las líneas del mismo producto)."""
+    """Productos sin reconocer y falta de stock libre (sumando las líneas del mismo producto)."""
     problems = [f'No reconozco "{ln.product_text}"' for ln in lines if ln.product_id is None]
     available = stock_for(session, lines)
+    promised = _promised(session, lines)
     for product_id, quantity in _totals(lines).items():
-        have = available.get(product_id, 0)
+        have = max(0, available.get(product_id, 0) - promised.get(product_id, 0))
         if have < quantity:
             product = session.get_one(Product, product_id)
             problems.append(f"De {product.name} solo hay {have} ({product.unit}) y pide {quantity}")

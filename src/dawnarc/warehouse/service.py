@@ -348,6 +348,9 @@ def recalculate_route(session: Session, route_id: int, user: User, heuristic: st
     """La ruta actual queda RECALCULADA y se crea otra; el pedido sigue en preparación."""
     old = get_route(session, route_id, user)
     key = _check_heuristic(heuristic)
+    # DECISIÓN: con paradas ya recogidas, una ruta nueva haría repetir lo ya cogido.
+    if old.status is RouteStatus.EN_CURSO:
+        raise DomainError("RUTA_EN_CURSO", "La ruta ya está en curso: anúlala y genera otra.")
     _set_status(session, old, RouteStatus.RECALCULADA)
     order = _get_order(session, old.order_id)
     return _save_route(session, order, user.id, key, old.assigned_user_id, old.id)
