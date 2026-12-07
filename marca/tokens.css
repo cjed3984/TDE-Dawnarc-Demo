@@ -1,0 +1,37 @@
+/* DawnArc · variables de diseño (ver docs/guia_estilo.md) */
+@font-face { font-family: "Noto Sans"; font-weight: 400; font-display: swap; src: url("/static/fonts/noto-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Noto Sans"; font-weight: 600; font-display: swap; src: url("/static/fonts/noto-sans-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Noto Sans"; font-weight: 700; font-display: swap; src: url("/static/fonts/noto-sans-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Noto Sans"; font-weight: 800; font-display: swap; src: url("/static/fonts/noto-sans-latin-800-normal.woff2") format("woff2"); }
+@font-face { font-family: "Montserrat"; font-weight: 800; font-display: swap; src: url("/static/fonts/montserrat-latin-800-normal.woff2") format("woff2"); }
+
+:root {
+  /* marca */
+  --da-night: #0B0620; --da-indigo: #1E0A45; --da-violet: #3A0F5E;
+  --da-pink: #F625A1; --da-neon: #FF2E93; --da-pink-soft: #FF7DBA;
+  --da-name: #FDC1EF; --da-magenta: #920158;
+  --da-sun: linear-gradient(180deg, #FFE600 0%, #FFA30F 45%, #FF6A1F 75%, #FB0D69 100%);
+
+  /* panel · claro */
+  --bg: #F7F9FD; --surface: #FFFFFF; --surface-2: #EAF2F9; --sidebar: #120D2C;
+  --text: #162237; --muted: #7A879B; --border: #DCE4F0;
+  --accent: #F625A1; --accent-text: #C2187A;
+  --teal: #28C7BA; --blue: #5BA5F7; --orange: #FF973A; --red: #E5484D; --grey: #7A879B;
+
+  --font: "Noto Sans", system-ui, sans-serif;
+  --font-brand: "Montserrat", "Noto Sans", sans-serif;
+  --r-sm: 6px; --r: 10px; --r-lg: 16px; --r-pill: 999px;
+  --shadow: 0 1px 2px rgb(22 34 55 / .06), 0 4px 12px rgb(22 34 55 / .05);
+}
+
+[data-theme="dark"] {
+  --bg: #0B0620; --surface: #1A1236; --surface-2: #251B43;
+  --text: #F1E7FF; --muted: #A6A1B8; --border: #40315C;
+  --accent: #FF4FB0; --accent-text: #FF7DBA;
+  --teal: #3FD8CB; --blue: #7DB8FA; --orange: #FFAD62; --red: #FF6B70; --grey: #A6A1B8;
+  --shadow: none;
+}
+
+.kicker { font-family: var(--font-brand); font-weight: 800; font-size: 12px; letter-spacing: .28em; text-transform: uppercase; color: var(--accent-text); }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
