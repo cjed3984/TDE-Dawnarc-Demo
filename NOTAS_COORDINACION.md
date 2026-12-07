@@ -45,6 +45,7 @@ Decisiones, cambios de contrato y estado de cada trabajo. Cada agente escribe **
 - `DECISIÓN`: recalcular sin `heuristic` usa la de por defecto y conserva el operario. No se puede reasignar una ruta (anular y generar otra).
 - `DECISIÓN`: el parámetro `locations` de `allocate()` es `{location_id: (aisle, position)}`.
 - No hecho: QR, `docs/heuristics.md` (la variante de dos lados está documentada en `routing/two_sided.py`), control de `locations.capacity` en las entradas, CLI.
+- **Senior:** pruebas de almacén adaptadas a `main` (con el servicio de pedidos real; cuentan solo lo del pedido de prueba). `pytest` completo en verde (99) tras fusionar `9a1bdea`. Solo he cambiado `tests/warehouse/test_api.py` y esta sección. Listo para revisar.
 
 
 ## Web
