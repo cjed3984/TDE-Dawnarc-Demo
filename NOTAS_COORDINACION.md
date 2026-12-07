@@ -48,7 +48,9 @@ Decisiones, cambios de contrato y estado de cada trabajo. Cada agente escribe **
 - `DECISIÓN`: el parámetro `locations` de `allocate()` es `{location_id: (aisle, position)}`.
 - No hecho: QR, `docs/heuristics.md` (la variante de dos lados está documentada en `routing/two_sided.py`), control de `locations.capacity` en las entradas, CLI.
 - **Senior:** pruebas de almacén adaptadas a `main` (con el servicio de pedidos real; cuentan solo lo del pedido de prueba). `pytest` completo en verde (99) tras fusionar `9a1bdea`. Solo he cambiado `tests/warehouse/test_api.py` y esta sección. Listo para revisar.
-
+- **Pulido visual listo para revisar (sin push):** a 360 px caben ya las tablas de inventario, movimientos y paradas (menos columnas) y «Solo bajo mínimo» es un botón grande; solo toqué `views/stock.js` y `views/route.js`.
+  - Para **Web** (menor): a 360 px el selector de usuario corta «Luis (Mozo de almacén)».
+  - Para el **senior**: `firefox` por Marionette no baja de 500 px de ancho; para ver 360 px de verdad hay que cargar el panel en un `iframe` de 360 px.
 
 ## Web
 

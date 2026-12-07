@@ -76,26 +76,23 @@ registerView("#/stock", (container) => {
     productRows.replaceChildren(...(shown.length
       ? shown.map((p) =>
         el("tr", {},
-          el("td", {}, p.code),
-          el("td", {}, p.name),
+          el("td", {}, p.name, el("div", {}, el("small", {}, p.code))),
           el("td", {}, p.locations.map((l) => el("div", {}, `${l.code}: ${l.stock}`))),
-          el("td", {}, `${p.stock} `, p.below_min && el("span", { class: "pill pill--red" }, "Bajo mínimo")),
-          el("td", {}, p.min_stock)))
-      : [el("tr", {}, el("td", { colspan: 5, class: "empty" }, "Ningún producto coincide."))]));
+          el("td", {}, el("strong", {}, p.stock), el("div", {}, el("small", {}, `mín. ${p.min_stock}`)),
+            p.below_min && el("span", { class: "pill pill--red" }, "Bajo"))))
+      : [el("tr", {}, el("td", { colspan: 3, class: "empty" }, "Ningún producto coincide."))]));
   }
 
   function renderMovements(movements) {
     movementRows.replaceChildren(...(movements.length
       ? movements.map((m) =>
         el("tr", {},
-          el("td", {}, dateFormat.format(new Date(m.created_at))),
-          el("td", {}, m.product_name),
-          el("td", {}, m.location_code),
+          el("td", {}, m.product_name,
+            el("div", {}, el("small", {}, `${m.location_code} · ${dateFormat.format(new Date(m.created_at))} · ${m.user_name}`))),
           el("td", {}, m.quantity > 0 ? `+${m.quantity}` : String(m.quantity)),
           el("td", {}, m.order_reference ? `Salida por pedido ${m.order_reference}` : REASON[m.reason] ?? m.reason,
-            m.note && el("div", {}, m.note)),
-          el("td", {}, m.user_name)))
-      : [el("tr", {}, el("td", { colspan: 6, class: "empty" }, "Aún no hay movimientos."))]));
+            m.note && el("div", {}, m.note))))
+      : [el("tr", {}, el("td", { colspan: 3, class: "empty" }, "Aún no hay movimientos."))]));
   }
 
   async function load() {
@@ -122,12 +119,12 @@ registerView("#/stock", (container) => {
       el("div", {}, el("div", { class: "kicker" }, "Almacén"), el("h1", { class: "page-title" }, "Inventario"))),
     el("div", { class: "card stack" },
       el("div", { class: "row" }, field("Buscar por código o nombre", search),
-        el("label", { for: "stock-low" }, lowOnly, " Solo bajo mínimo")),
-      table(["Código", "Producto", "Ubicaciones", "Stock", "Mínimo"], productRows, "Productos")),
+        el("label", { class: "btn btn--ghost btn--lg", for: "stock-low" }, lowOnly, "Solo bajo mínimo")),
+      table(["Producto", "Ubicaciones", "Stock"], productRows, "Productos")),
     CAN_ADJUST.includes(currentUser()?.role) ? form : "",
     el("div", { class: "card stack" },
       el("h2", { class: "card-title" }, "Últimos movimientos"),
-      table(["Fecha", "Producto", "Ubicación", "Cantidad", "Motivo", "Usuario"], movementRows, "Movimientos"))));
+      table(["Movimiento", "Cantidad", "Motivo"], movementRows, "Movimientos"))));
   load();
   return () => { alive = false; };
 });
