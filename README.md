@@ -32,10 +32,24 @@ Si la base de datos está vacía al arrancar, la app carga sola los datos de dem
 | `DAWNARC_PANEL_USER` / `DAWNARC_PANEL_HASH` | Usuario y hash bcrypt de Caddy para el panel (cada `$` como `$$`) |
 | `DAWNARC_UID` | UID del contenedor, dueño de `./data` en el host (`id -u`) |
 
-## Docker
+## Docker y despliegue en el VPS
+
+Resumen (los pasos completos y las comprobaciones están en `docs/instalacion_y_despliegue.md`):
+
+1. En el VPS, comprueba que 80 y 443 están libres (`sudo ss -ltnp | grep -E ':(80|443) '`). Si hay otro servicio, lee la sección 4 de la guía antes de seguir.
+2. Clona el repositorio con una *deploy key* de solo lectura.
+3. `cp .env.example .env && chmod 600 .env && mkdir -p data` y rellena dominio, usuario y hash del panel, clave de integración, número de WhatsApp y `DAWNARC_UID`.
+4. `docker compose up -d --build`. Caddy sirve HTTPS en `DAWNARC_DOMAIN`, pide usuario y contraseña para `/panel` y `/api`, y responde 404 a `/api/integration/*`. La app solo escucha en `127.0.0.1:8000`, para Hermes.
+5. Conecta Hermes con `integracion_hermes/SKILL.md` (`DAWNARC_API_URL` y `DAWNARC_API_KEY`).
+6. Antes de clase: `make reset-demo` y ensayo de `docs/guion_demo.md`.
+
+## Pruebas y calidad
 
 ```bash
-mkdir -p data && docker compose up -d --build
+make test     # pytest (incluye propiedades con hypothesis y el rendimiento de 80 líneas)
+make lint     # ruff + mypy --strict en routing y geometría
 ```
 
-Caddy sirve HTTPS en `DAWNARC_DOMAIN`, pide usuario y contraseña para `/panel` y `/api`, y responde 404 a `/api/integration/*` (Hermes la usa por `127.0.0.1:8000`).
+## Al acabar
+
+`docker compose down -v`, borra `data/` y `.env`, quita la habilidad y las variables de Hermes y la *deploy key* de GitHub.
