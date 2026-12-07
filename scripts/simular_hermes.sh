@@ -18,7 +18,7 @@ call() {  # método, ruta, [cuerpo JSON]
   local out code
   out="$(curl "${args[@]}" "$URL$2")"
   code="${out##*$'\n'}"
-  echo "${out%$'\n'*}" | python3 -m json.tool 2>/dev/null || echo "${out%$'\n'*}"
+  echo "${out%$'\n'*}" | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin), ensure_ascii=False, indent=2))' 2>/dev/null || echo "${out%$'\n'*}"
   echo "HTTP $code"
 }
 
