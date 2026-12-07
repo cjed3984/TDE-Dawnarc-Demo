@@ -5,26 +5,53 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>DawnArc · Panel</title>
   <link rel="icon" href="/static/img/dawnarc-favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/img/favicon-180.png">
   <link rel="stylesheet" href="./styles.css">
+  <script>
+    // Antes de pintar, para que no parpadee el tema claro.
+    let theme = null;
+    try { theme = localStorage.getItem("dawnarc.theme"); } catch { /* sin localStorage */ }
+    document.documentElement.dataset.theme = theme ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  </script>
 </head>
 <body>
-  <header class="shell-header">
-    <strong>DawnArc</strong>
-    <nav><a href="#/">Resumen</a> · <a href="#/orders">Pedidos</a> · <a href="#/stock">Inventario</a></nav>
-    <label>Usuario <select id="user-select" aria-label="Usuario activo"></select></label>
-  </header>
-  <main id="view" tabindex="-1"></main>
+  <button type="button" class="skip" id="skip">Saltar al contenido</button>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="#/"><img src="/static/img/dawnarc-simbolo.svg" width="46" height="22" alt=""> DawnArc</a>
+      <nav aria-label="Principal">
+        <a href="#/">Resumen</a>
+        <a href="#/orders">Pedidos</a>
+        <a href="#/stock">Inventario</a>
+      </nav>
+    </aside>
+    <div class="shell-main">
+      <header class="topbar">
+        <a class="topbar-home" href="#/"><img src="/static/img/dawnarc-simbolo.svg" width="46" height="22" alt="Ir al resumen"></a>
+        <p class="topbar-title" id="view-title"></p>
+        <label class="topbar-user"><span>Usuario</span> <select class="select" id="user-select"></select></label>
+        <button type="button" class="btn btn--ghost" id="theme-toggle" aria-pressed="false">Modo oscuro</button>
+      </header>
+      <main id="view" tabindex="-1"></main>
+      <footer>DawnArc es una empresa ficticia · Proyecto académico TDE · UMA 2026 · Datos de demostración</footer>
+    </div>
+  </div>
   <div class="toast-area" id="toasts" aria-live="polite"></div>
-  <footer>DawnArc es una empresa ficticia · Proyecto académico TDE · UMA 2026 · Datos de demostración</footer>
   <script type="module">
     import { start } from "./app.js";
-    await Promise.all([
+    import { toast } from "./ui.js";
+    // allSettled: si una vista falla al cargar, el resto del panel sigue funcionando.
+    const results = await Promise.allSettled([
       import("./views/dashboard.js"),
       import("./views/orders.js"),
       import("./views/stock.js"),
       import("./views/route.js"),
       import("./views/mobile.js"),
     ]);
+    for (const r of results.filter((r) => r.status === "rejected")) {
+      console.error(r.reason);
+      toast("Una parte del panel no se ha podido cargar. Recarga la página.", "danger");
+    }
     start();
   </script>
 </body>

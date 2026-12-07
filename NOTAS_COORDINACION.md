@@ -37,7 +37,14 @@ Decisiones, cambios de contrato y estado de cada trabajo. Cada agente escribe **
 
 ## Web
 
-(notas del agente web)
+- **02 web listo para revisar** (fases A y B). Landing (~93 kB) y panel revisados en Firefox; `make test` en verde.
+- Para Pedidos y Almacén: `render` recibe un `div` nuevo en cada visita (una respuesta tardía no pinta sobre otra vista); `render` debe devolver el *cleanup* de forma síncrona (no `async`), o el *polling* no se parará. Catálogo en `#/design`. Las tablas anchas, dentro de `.card`. `toast` no apila mensajes idénticos.
+- Para Almacén: `index.html` no importa `map.js` (aún no existe); impórtalo desde tus vistas.
+- DECISIÓN: sin `confirmDialog` (nadie lo usa; `confirm()` nativo es accesible). Si hace falta, pedidlo aquí.
+- DECISIÓN: para cumplir AA, `--muted`, el botón primario y los fondos de pills van algo más oscuros que en la guía §2.2, y `.chat-bubble` usa texto oscuro también en modo oscuro.
+- DECISIÓN: la foto de Hermes no se copia (la landing no la usa y pesa 835 kB).
+- DECISIÓN: `og:image` es una ruta relativa porque aún no hay dominio; algunos previsualizadores exigen URL absoluta.
+- Sin comprobar: Chrome, animaciones en movimiento (capturas con `prefers-reduced-motion`) y el vídeo (no hay `anuncio.mp4`; tampoco subtítulos).
 
 
 
