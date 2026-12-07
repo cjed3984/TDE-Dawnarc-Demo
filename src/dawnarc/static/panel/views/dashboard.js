@@ -39,7 +39,8 @@ registerView("#/", (container) => {
               el("thead", {}, el("tr", {}, ["Producto", "Stock", "Mínimo"].map((h) => el("th", { scope: "col" }, h)))),
               el("tbody", {}, data.below_min.map((p) => el("tr", {},
                 el("td", {}, p.name), el("td", {}, p.stock), el("td", {}, p.min_stock))))),
-          el("a", { href: "#/stock" }, "Ver inventario"))),
+          el("div", { class: "row" },
+            el("a", { class: "btn btn--ghost", href: "#/stock" }, "Ver inventario")))),
     );
   }
 
