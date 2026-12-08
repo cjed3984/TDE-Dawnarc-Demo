@@ -1,4 +1,5 @@
 // Contrato CLAUDE.md §7.3: registerView, navigate, currentUser. Router por hash con parámetros.
+import { api } from "./api.js";
 import { renderDesign } from "./design.js";
 import { el, toast } from "./ui.js";
 
@@ -144,10 +145,14 @@ export async function start() {
   const view = document.getElementById("view");
   // Botón y no enlace: un href="#view" lo interpretaría el router.
   document.getElementById("skip").addEventListener("click", () => view.focus());
+  document.getElementById("logout").addEventListener("click", async () => {
+    try {
+      await api("/api/logout", { method: "POST" });
+      location.assign("/login");
+    } catch { /* api() ya avisa: la sesión sigue abierta */ }
+  });
   try {
-    const res = await fetch("/api/users");
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    users = await res.json();
+    users = await api("/api/users"); // sin sesión, api() lleva a /login
   } catch {
     toast("No se han podido cargar los usuarios. Recarga la página.", "danger");
   }

@@ -63,6 +63,7 @@ Decisiones, cambios de contrato y estado de cada trabajo. Cada agente escribe **
 
 ## Web
 
+- **Senior: 08 login (parte web) preparado con `git add`, sin commit.** `static/login/` (usa `/static/panel/styles.css` y `theme.js`, que son públicos), «Salir» y redirección ante `401 NO_AUTENTICADO`. Fusionado `main` (155645b) y probado en Firefox con el backend real (equipo, visita, clave mala, `429`, «Salir», sesión borrada, `#hash`); 110 pruebas en verde.
 - **Senior: 05 menú por rol y modo visita listo para revisar** (sin push). Probado en Firefox como Antonio, Luis, usuario 7 y cuenta de visita (cabecera `X-Panel-Account` simulada); `make test` en verde.
 - DECISIÓN: `#/m/:id` y `#/routes/:id` piden `warehouse.view` (no `routes.confirm_stop`), para que «Abrir en el móvil» siga sirviendo a quien no confirma paradas; la API sigue mandando. El aviso de visita se muestra hasta pulsar «Entendido» (una vez por navegador).
 - Sin comprobar: Chrome, móvil real, modo oscuro del aviso y la cuenta de visita detrás de Caddy.
