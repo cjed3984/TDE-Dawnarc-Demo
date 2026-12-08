@@ -87,10 +87,29 @@ registerView("#/m/:id", (container, { id }) => {
       }, "Simular escaneo correcto"));
   }
 
+  function startButton() {
+    const button = el("button", {
+      class: "btn btn--primary btn--lg", type: "button",
+      onclick: async () => {
+        button.disabled = true;
+        try {
+          const next = await api(`${url}/start`, { method: "POST" });
+          if (alive) render(next);
+        } catch {
+          if (alive) load(); // api() ya avisa; puede que la ruta se haya anulado
+        }
+      },
+    }, "Empezar ruta");
+    return button;
+  }
+
   function render(route) {
     const pending = route.stops.filter((s) => s.status === "PENDIENTE");
-    const stop = isActive(route) ? pending[0] : undefined;
-    const upcoming = stop ? pending.slice(1) : [];
+    const fresh = route.status === "GENERADA"; // sin empezar: ruta completa y botón
+    const stop = route.status === "EN_CURSO" ? pending[0] : undefined;
+    const upcoming = fresh ? pending : stop ? pending.slice(1) : [];
+    // tramo actual: del depósito o la última recogida a la parada pendiente
+    const leg = stop && [route.stops[route.stops.indexOf(stop) - 1]?.waypoint_index ?? 0, stop.waypoint_index];
 
     page.replaceChildren(...[
       head(route.order_reference),
@@ -105,19 +124,19 @@ registerView("#/m/:id", (container, { id }) => {
           el("div", {}, `Pasillo ${stop.aisle}, posición ${stop.position}, lado ${stop.side === "L" ? "izquierdo" : "derecho"}`),
           stop.items.map((i) =>
             el("div", {}, el("strong", { class: "pick-qty" }, `${i.quantity} × `), `${i.product_name} (${i.product_code})`)))
-        : el("p", { class: "note" }, route.status === "COMPLETADA"
+        : !fresh && el("p", { class: "note" }, route.status === "COMPLETADA"
           ? "Ruta completada. El pedido está preparado y el stock, actualizado."
           : "Esta ruta ya no está activa."),
-      stop && (can("routes.confirm_stop")
-        ? scanForm(stop)
+      (stop || fresh) && (can("routes.confirm_stop")
+        ? (fresh ? startButton() : scanForm(stop))
         : el("p", { class: "note" }, "Solo el mozo asignado o un encargado pueden confirmar paradas.")),
       upcoming.length > 0 && el("details", {
         class: "card", open: upcomingOpen,
         ontoggle: (event) => { upcomingOpen = event.target.open; },
       },
-        el("summary", {}, `Siguientes paradas (${upcoming.length})`),
+        el("summary", {}, `${fresh ? "Paradas" : "Siguientes paradas"} (${upcoming.length})`),
         el("ul", {}, upcoming.map((s) => el("li", {}, el("strong", {}, `${s.seq}. ${s.location_code}`), ` · ${itemsText(s)}`)))),
-      el("div", { class: "card" }, createMap(layout, route, { currentSeq: stop?.seq, animate: Boolean(stop) })),
+      el("div", { class: "card" }, createMap(layout, route, stop ? { leg, currentSeq: stop.seq, animate: true } : {})),
       back(),
     ].filter(Boolean));
     document.getElementById("scan")?.focus({ preventScroll: true });

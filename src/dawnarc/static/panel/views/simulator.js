@@ -11,6 +11,15 @@ const field = (label, control) =>
 const kpi = (value, label) =>
   el("div", { class: "card kpi" }, el("div", { class: "kpi-value" }, value), el("div", { class: "kpi-label" }, label));
 
+const HOW = {
+  best: "Una heurística es una regla sencilla para ordenar el recorrido: se calcula al instante, pero no garantiza el camino perfecto. Ninguna gana siempre. «La mejor» prueba las cinco con este pedido y se queda con la que menos hace andar.",
+  s_shape: "El mozo recorre enteros los pasillos que tienen algún producto: sube por uno y baja por el siguiente, haciendo eses. Los pasillos sin nada que coger se los salta. En el último, si llega por delante, solo entra hasta el producto más lejano y vuelve. Va bien cuando hay productos repartidos por casi todo cada pasillo.",
+  return: "El mozo avanza de izquierda a derecha por la parte de delante. En cada pasillo con productos entra hasta el más lejano, da media vuelta y sale por donde entró. Es la más fácil de seguir, pero hace andar mucho cuando los productos están al fondo.",
+  midpoint: "Cada pasillo se parte por la mitad: lo de delante se coge entrando por delante y lo del fondo, entrando por detrás. El mozo cruza entero el último pasillo con productos, vuelve por la parte de atrás y termina bajando entero el primero. En los demás nunca pasa de la mitad. Si no hay nada en la mitad del fondo, o todo está en un pasillo, hace lo mismo que «Retorno».",
+  largest_gap: "Se parece a «Punto medio», pero cada pasillo no se corta por la mitad, sino por su tramo más largo sin productos. El mozo entra por delante y por detrás sin cruzar ese tramo, así que no anda por donde no hay nada que coger. El primer y el último pasillo con productos los recorre enteros.",
+  combined: "En cada pasillo decide si cruzarlo entero o entrar, coger y volver. No elige a ciegas: tiene en cuenta en qué extremo le deja cada opción para los pasillos siguientes, y se queda con el conjunto más corto. Por eso nunca anda más que con «Forma de S» o con «Retorno».",
+};
+
 function view(container, { orderId }) {
   let alive = true;
   let layout, heuristics, data;
@@ -23,6 +32,7 @@ function view(container, { orderId }) {
   } });
   const heuristic = el("select", { class: "select", id: "sim-heuristic", onchange: () => calculate() });
   const description = el("p", {});
+  const ranking = el("div", {});
   const button = (label, to, cls = "btn--ghost") =>
     el("button", { class: `btn btn--lg ${cls}`, type: "button", disabled: true, onclick: () => go(to()) }, label);
   const start = button("Empezar ruta", () => 1, "btn--primary");
@@ -37,7 +47,9 @@ function view(container, { orderId }) {
       el("div", {}, el("div", { class: "kicker" }, "Almacén · Simulación, no guarda nada"), el("h1", { class: "page-title" }, "Picking guiado"))),
     el("div", { class: "card stack" },
       el("div", { class: "grid-2" }, field("Pedido", order), field("Heurística", heuristic)),
-      description,
+      el("div", { class: "grid-2" },
+        el("div", {}, el("h2", { class: "card-title" }, "¿Cómo funciona?"), description),
+        ranking),
       el("div", { class: "row" }, start, next, reset),
       status),
     result));
@@ -95,7 +107,8 @@ function view(container, { orderId }) {
 
   async function calculate() {
     const mine = ++request;
-    description.textContent = heuristics.find((h) => h.key === heuristic.value)?.description ?? "";
+    description.textContent = HOW[heuristic.value] ?? heuristics.find((h) => h.key === heuristic.value)?.description ?? "";
+    ranking.replaceChildren();
     for (const b of [start, next, reset]) b.disabled = true;
     status.textContent = "Calculando…";
     result.replaceChildren();
@@ -104,6 +117,14 @@ function view(container, { orderId }) {
       if (!alive || mine !== request) return;
       data = response;
       step = 0;
+      if (data.comparison.length) {
+        ranking.replaceChildren(el("table", { class: "table table--compact", "aria-label": "Distancia de cada heurística" },
+          el("thead", {}, el("tr", {}, ["Heurística", "Distancia"].map((t) => el("th", { scope: "col" }, t)))),
+          el("tbody", {}, data.comparison.map((r) =>
+            el("tr", { "aria-current": r.heuristic === data.winner ? "true" : null },
+              el("td", {}, r.name, " ", r.heuristic === data.winner && el("span", { class: "pill pill--teal" }, "Ganadora")),
+              el("td", {}, meters(r.distance)))))));
+      }
       draw();
     } catch (err) {
       if (alive && mine === request) status.textContent = err.detail ?? "No se pudo calcular la ruta.";

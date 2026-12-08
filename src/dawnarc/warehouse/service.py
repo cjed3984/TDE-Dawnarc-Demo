@@ -65,7 +65,11 @@ def current_layout(session: Session) -> tuple[int, WarehouseLayout]:
     row = session.scalar(select(WarehouseLayoutRow).order_by(WarehouseLayoutRow.id.desc()))
     if row is None:
         raise DomainError("SIN_PLANO", "No hay ningún plano de almacén cargado.")
-    return row.id, WarehouseLayout(
+    return row.id, _layout(row)
+
+
+def _layout(row: WarehouseLayoutRow) -> WarehouseLayout:
+    return WarehouseLayout(
         row.n_aisles,
         row.positions_per_aisle,
         row.location_length,
@@ -281,7 +285,18 @@ def preview(session: Session, order_id: int, heuristic: str | None = None) -> di
         [(plan.layout.aisle_x(picks[i].aisle), picks[i].y) for i in route.visit_order],
     )
     items = _items(order, plan)
+    # con «la mejor», lo que anda cada una (el Visitante no puede usar «Comparar»)
+    comparison = (
+        [
+            {"heuristic": k, "name": HEURISTIC_INFO[k][0], "distance": round(r.distance, 3)}
+            for k, r in routing.compare_heuristics(plan.layout, plan.picks).items()
+            if k != "best"
+        ]
+        if key == "best"
+        else []
+    )
     return {
+        "comparison": sorted(comparison, key=lambda r: r["distance"]),
         "order_id": order.id,
         "reference": order.reference,
         "heuristic": key,
@@ -307,6 +322,21 @@ def preview(session: Session, order_id: int, heuristic: str | None = None) -> di
         ],
         "shortages": _shortages_json(order, plan),
     }
+
+
+def route_path(session: Session, route: PickingRoute) -> tuple[list[dict[str, float]], list[int]]:
+    """Trazado guardado con un punto en cada parada, y el índice de cada una (por `seq`)."""
+    row = session.get(WarehouseLayoutRow, route.layout_id)
+    assert row is not None
+    waypoints = [(w["x"], w["y"]) for w in route.waypoints]
+    plan = _layout(row)
+    # mismo redondeo que al guardar, para que las coordenadas casen exactamente
+    stops = [
+        (round(plan.aisle_x(s.location.aisle), 3), round(plan.position_y(s.location.position), 3))
+        for s in route.stops
+    ]
+    indices = _split_at_stops(waypoints, stops)
+    return [{"x": x, "y": y} for x, y in waypoints], indices
 
 
 def _save_route(
@@ -402,6 +432,11 @@ def _set_status(session: Session, route: PickingRoute, status: RouteStatus) -> N
         .values(status=status, updated_at=utcnow()),
     ):
         raise DomainError("TRANSICION_NO_PERMITIDA", "Esta ruta ya está cerrada.")
+
+
+def start_route(session: Session, route_id: int, user: User) -> None:
+    """«Empezar ruta»: GENERADA → EN_CURSO. Repetirlo no cambia nada; cerrada, 409."""
+    _set_status(session, get_route(session, route_id, user), RouteStatus.EN_CURSO)
 
 
 def cancel_route(session: Session, route_id: int, user: User) -> None:
