@@ -18,6 +18,7 @@ from dawnarc.models import (
     PickingRoute,
     Registration,
     RegistrationStatus,
+    Role,
     RouteStatus,
     User,
 )
@@ -111,9 +112,24 @@ def list_orders(
     return [_summary(o) for o in session.scalars(query)]
 
 
-@router.get("/orders/{order_id}", dependencies=[Depends(require("orders.view"))])
-def order_detail(order_id: int, session: Db) -> dict[str, Any]:
-    return _detail(session, service.get_order(session, order_id))
+# La cuenta de visita es pública en clase: no ve datos personales (los de altas por Telegram
+# pueden ser reales). El resto del pedido sí.
+HIDDEN = "oculto"
+PERSONAL = ("phone", "customer_phone", "telegram_user_id", "telegram_name", "tax_id", "address",
+            "contact_name")  # fmt: skip
+
+
+def _for(user: User, data: dict[str, Any]) -> dict[str, Any]:
+    if user.role is not Role.VISITANTE:
+        return data
+    return {k: HIDDEN if k in PERSONAL and v is not None else v for k, v in data.items()}
+
+
+@router.get("/orders/{order_id}")
+def order_detail(
+    order_id: int, session: Db, user: Annotated[User, Depends(require("orders.view"))]
+) -> dict[str, Any]:
+    return _for(user, _detail(session, service.get_order(session, order_id)))
 
 
 @router.post("/orders", status_code=201)
@@ -144,10 +160,12 @@ def post_status(
     return _detail(session, order)
 
 
-@router.get("/customers", dependencies=[Depends(require("orders.view"))])
-def customers(session: Db) -> list[dict[str, Any]]:
+@router.get("/customers")
+def customers(
+    session: Db, user: Annotated[User, Depends(require("orders.view"))]
+) -> list[dict[str, Any]]:
     rows = session.scalars(select(Customer).order_by(Customer.name))
-    return [{"id": c.id, "name": c.name, "phone": c.phone} for c in rows]
+    return [_for(user, {"id": c.id, "name": c.name, "phone": c.phone}) for c in rows]
 
 
 # --- Altas de clientes por Telegram (contrato_hermes.md §7.5) ---
@@ -166,14 +184,16 @@ def _registration(r: Registration) -> dict[str, Any]:
     }
 
 
-@router.get("/registrations", dependencies=[Depends(require("registrations.view"))])
+@router.get("/registrations")
 def list_registrations(
-    session: Db, status: RegistrationStatus | None = None
+    session: Db,
+    user: Annotated[User, Depends(require("registrations.view"))],
+    status: RegistrationStatus | None = None,
 ) -> list[dict[str, Any]]:
     query = select(Registration).order_by(Registration.created_at.desc(), Registration.id.desc())
     if status:
         query = query.where(Registration.status == status)
-    return [_registration(r) for r in session.scalars(query)]
+    return [_for(user, _registration(r)) for r in session.scalars(query)]
 
 
 @router.post("/registrations/{registration_id}/approve")

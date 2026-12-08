@@ -91,6 +91,28 @@ def test_visitor_watches_but_cannot_change(client: TestClient, seeded: Session) 
     assert client.post("/api/orders", json=body, headers=visitor).status_code == 403
 
 
+def test_visitor_does_not_see_personal_data(client: TestClient, seeded: Session) -> None:
+    visitor = user_headers(7)
+    order_id = by_ref(seeded, "PED-0007").id
+    assert (
+        client.get(f"/api/orders/{order_id}", headers=visitor).json()["customer_phone"] == "oculto"
+    )
+    assert client.get(f"/api/orders/{order_id}", headers=ANTONIO).json()["customer_phone"].isdigit()
+    assert {c["phone"] for c in client.get("/api/customers", headers=visitor).json()} == {"oculto"}
+    alta = client.get("/api/registrations", headers=visitor).json()[0]
+    for field in (
+        "telegram_user_id",
+        "telegram_name",
+        "tax_id",
+        "address",
+        "contact_name",
+        "phone",
+    ):
+        assert alta[field] in ("oculto", None), field
+    assert alta["business_name"] and alta["status"] == "PENDIENTE"
+    assert client.get("/api/registrations", headers=ANTONIO).json()[0]["phone"].isdigit()
+
+
 def test_mozo_cannot_see_or_change_orders(client: TestClient, seeded: Session) -> None:
     order_id = by_ref(seeded, "PED-0007").id
     assert client.get("/api/orders", headers=LUIS).status_code == 403  # trabaja desde «Mis rutas»

@@ -5,8 +5,7 @@ import { toast } from "./ui.js";
 const results = await Promise.allSettled([
   import("./views/dashboard.js"),
   import("./views/orders.js"),
-  // DECISIÓN: se activa al integrar la vista de altas (encargo 10); sin el archivo saldría un aviso de error.
-  // import("./views/registrations.js"),
+  import("./views/registrations.js"),
   import("./views/stock.js"),
   import("./views/route.js"),
   import("./views/mobile.js"),

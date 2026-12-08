@@ -35,7 +35,7 @@ FAILURES = {
     "ALTA_PENDIENTE": "Ya hay un alta en revisión. Dile que el equipo la está revisando y que podrá "
     "pedir en cuanto la aprueben.",
     "YA_VERIFICADO": "Ya es cliente verificado: puede pedir directamente.",
-    "VALIDACION": "Algún dato no es válido (mira detail). Pide al cliente solo ese dato, corregido, "
+    "DATOS_INVALIDOS": "Algún dato no es válido (mira detail). Pide al cliente solo ese dato, corregido, "
     "y vuelve a intentarlo.",
     "NO_ENCONTRADO": "Ese pedido no existe o no es de este cliente. No des más detalles.",
     "API_NO_DISPONIBLE": "El sistema de DawnArc no responde. Discúlpate y dile que lo intente en unos "
