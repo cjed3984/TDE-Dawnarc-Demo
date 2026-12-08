@@ -30,7 +30,8 @@ def verified_customer(session: Session, telegram_user_id: str) -> Customer:
     if status == "VERIFICADO" and registration and registration.customer:
         return registration.customer
     detail = {
-        "PENDIENTE": "Tu alta la está revisando el equipo. En cuanto la apruebe podrás pedir.",
+        "PENDIENTE": "Tu alta está pendiente de aprobación por el equipo de DawnArc. Te escribo "
+        "por aquí en cuanto la aprueben.",
         "RECHAZADA": "No pudimos aprobar tu alta. Envíala de nuevo para poder pedir.",
     }.get(status, "Antes de pedir tengo que darte de alta.")
     raise DomainError("CLIENTE_NO_VERIFICADO", detail, 403)

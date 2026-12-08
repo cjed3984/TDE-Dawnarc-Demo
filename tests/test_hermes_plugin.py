@@ -152,3 +152,35 @@ def test_delivers_pending_notifications_and_acks_only_what_was_sent(
     monkeypatch.delenv("TELEGRAM_BOT_TOKEN")
     calls.clear()
     assert plugin.deliver_pending() == 0 and calls == []  # sin token, ni lo intenta
+
+
+def test_wakes_the_agent_first_and_falls_back_to_a_direct_message(
+    plugin: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "token")
+    pending = [{"id": 7, "telegram_user_id": "111", "text": "Alta aprobada."}]
+    acks: list[str] = []
+    monkeypatch.setattr(
+        plugin,
+        "_send",
+        lambda m, p, b, h: (200, pending) if m == "GET" else (acks.append(p), (204, None))[1],
+    )
+    direct: list[str] = []
+    monkeypatch.setattr(plugin, "_telegram_send", lambda t, c, x: direct.append(c) or True)
+    injected: list[tuple[str, dict]] = []
+
+    class Ctx:
+        accept = True
+
+        def inject_message(self, content: str, *, origin: dict) -> bool:
+            injected.append((content, origin))
+            return self.accept
+
+    plugin._CTX = Ctx()
+    assert plugin.deliver_pending() == 1
+    content, origin = injected[0]
+    assert content.startswith("[Aviso del sistema DawnArc") and "Alta aprobada." in content
+    assert origin == {"platform": "telegram", "chat_id": "111", "chat_type": "dm", "user_id": "111"}
+    assert direct == [] and acks == ["/telegram/notifications/7/ack"]
+    plugin._CTX.accept = False  # Hermes no lo acepta: mensaje directo
+    assert plugin.deliver_pending() == 1 and direct == ["111"]

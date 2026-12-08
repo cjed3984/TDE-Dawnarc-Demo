@@ -89,6 +89,7 @@ def test_lifecycle_unknown_pending_rejected(client: TestClient, seeded: Session)
 
     res = register(client, "111")
     assert res.status_code == 201 and res.json()["status"] == "PENDIENTE"
+    assert "pendiente de aprobación" in res.json()["message_for_customer"]
     assert_blocked(client, "111")
     again = register(client, "111")
     assert again.status_code == 409 and again.json()["code"] == "ALTA_PENDIENTE"

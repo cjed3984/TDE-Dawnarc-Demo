@@ -156,6 +156,12 @@ def last_orders(phone: PhoneQuery, session: Db, limit: Limit = 3) -> list[dict[s
 TelegramId = Annotated[str, Header(alias="X-Telegram-User-Id", pattern=r"^[0-9]{1,20}$")]
 
 
+# Aún no está dado de alta: que no parezca que ya puede pedir.
+PENDING_MESSAGE = (
+    "He enviado tus datos a revisión. Tu alta está pendiente de aprobación por el equipo de "
+    "DawnArc: en cuanto la aprueben te escribo por aquí y ya podrás hacer pedidos."
+)
+
 # Plantilla del alta: el cliente la copia, la rellena y la devuelve en un solo mensaje.
 REGISTRATION_TEMPLATE = (
     "Copia este mensaje, rellénalo y envíamelo:\n\n"
@@ -198,7 +204,7 @@ def _me(session: Session, telegram_user_id: str) -> dict[str, Any]:
             "¿Te preparo lo de siempre?" if profile["usual_products"] else "¿Qué te preparo?"
         )
     elif status == "PENDIENTE":
-        message = "Tu alta la está revisando el equipo. En cuanto la apruebe podrás pedir."
+        message = PENDING_MESSAGE
     elif status == "RECHAZADA":
         message = (
             f"No hemos podido aprobar tu alta: {reason}. Puedes volver a enviarla corregida.\n\n"
