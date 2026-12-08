@@ -54,6 +54,9 @@ Decisiones, cambios de contrato y estado de cada trabajo. Cada agente escribe **
 - **Pulido visual listo para revisar (sin push):** a 360 px caben ya las tablas de inventario, movimientos y paradas (menos columnas) y «Solo bajo mínimo» es un botón grande; solo toqué `views/stock.js` y `views/route.js`.
   - Para **Web** (menor): a 360 px el selector de usuario corta «Luis (Mozo de almacén)».
   - Para el **senior**: `firefox` por Marionette no baja de 500 px de ancho; para ver 360 px de verdad hay que cargar el panel en un `iframe` de 360 px.
+- **04 picking guiado listo para revisar** (sin push). `#/m/:id` con plano, parada actual resaltada y escaneo simulado; «Mis rutas» (activas primero; STAFF ve las activas de todos); `can()` en las vistas; productos, ubicaciones y movimientos piden `stock.view`.
+  - ⚠️ **Senior, falta una línea en `auth.py` (fuera de mi encargo):** `"routes.view_all": WATCHERS`. Sin ella el Visitante recibe 403 en `#/routes/:id` y `#/m/:id` y ve «Mis rutas» vacía. Solo da lectura: confirmar, generar y anular tienen su propia acción. Las capturas de Visitante están hechas con ese cambio simulado en memoria.
+  - Con el Visitante quedan los enlaces «Abrir en el móvil», «Ver pedido» y «Ver ruta» (navegación, no acciones).
 
 ## Web
 

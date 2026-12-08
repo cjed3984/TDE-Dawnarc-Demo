@@ -37,6 +37,7 @@ router = APIRouter(prefix="/api", tags=["almacén"])
 
 Db = Annotated[Session, Depends(get_session)]
 Viewer = Annotated[User, Depends(require("warehouse.view"))]
+StockViewer = Annotated[User, Depends(require("stock.view"))]
 Generator = Annotated[User, Depends(require("routes.generate"))]
 
 
@@ -73,7 +74,7 @@ def _stock_rows(session: Session) -> list[Inventory]:
 
 
 @router.get("/warehouse/locations")
-def locations(session: Db, _: Viewer) -> list[dict[str, Any]]:
+def locations(session: Db, _: StockViewer) -> list[dict[str, Any]]:
     content: dict[int, list[dict[str, Any]]] = {}
     for row in _stock_rows(session):
         content.setdefault(row.location_id, []).append(
@@ -107,7 +108,7 @@ def _fold(text: str) -> str:
 @router.get("/warehouse/products")
 def products(
     session: Db,
-    _: Viewer,
+    _: StockViewer,
     q: Annotated[str, Query(max_length=100)] = "",
     below_min: bool = False,
 ) -> list[dict[str, Any]]:
@@ -184,7 +185,7 @@ def _movements(
 @router.get("/warehouse/movements")
 def movements(
     session: Db,
-    _: Viewer,
+    _: StockViewer,
     product_id: int | None = None,
     order_id: int | None = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,

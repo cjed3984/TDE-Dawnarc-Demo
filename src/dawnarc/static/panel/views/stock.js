@@ -1,10 +1,9 @@
 // Vista #/stock: productos, buscador, entrada o ajuste y últimos movimientos.
 import { api } from "../api.js";
-import { currentUser, registerView } from "../app.js";
+import { can, registerView } from "../app.js";
 import { el, toast } from "../ui.js";
 
 const dateFormat = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-const CAN_ADJUST = ["GERENTE", "GESTOR_ALMACEN"]; // solo para ocultar el formulario; manda la API
 const REASON = { ENTRADA: "Entrada", AJUSTE: "Ajuste" };
 
 const table = (headers, body, label) =>
@@ -14,6 +13,10 @@ const field = (label, control) =>
   el("label", { class: "field", for: control.id }, el("span", { class: "field-label" }, label), control);
 
 registerView("#/stock", (container) => {
+  if (!can("stock.view")) {
+    container.append(el("div", { class: "empty" }, el("p", {}, "Tu rol no puede ver el inventario."), el("a", { href: "#/m" }, "Ir a tus rutas")));
+    return;
+  }
   let alive = true;
   let products = [];
   let locations = [];
@@ -121,7 +124,7 @@ registerView("#/stock", (container) => {
       el("div", { class: "row" }, field("Buscar por código o nombre", search),
         el("label", { class: "btn btn--ghost btn--lg", for: "stock-low" }, lowOnly, "Solo bajo mínimo")),
       table(["Producto", "Ubicaciones", "Stock"], productRows, "Productos")),
-    CAN_ADJUST.includes(currentUser()?.role) ? form : "",
+    can("stock.adjust") ? form : "",
     el("div", { class: "card stack" },
       el("h2", { class: "card-title" }, "Últimos movimientos"),
       table(["Movimiento", "Cantidad", "Motivo"], movementRows, "Movimientos"))));

@@ -96,7 +96,7 @@ def test_full_picking_flow(client: TestClient, seeded: Session) -> None:
 
     assert stock_of(seeded, "PRD-0001") == before[0] - 3
     assert stock_of(seeded, "PRD-0014") == before[1] - 2
-    moves = client.get(f"{W}/movements?order_id={order.id}", headers=LUIS).json()
+    moves = client.get(f"{W}/movements?order_id={order.id}", headers=ENCARGADO).json()
     assert sorted(m["quantity"] for m in moves) == [-3, -2]
     assert {m["reason"] for m in moves} == {"SALIDA_PEDIDO"}
     assert last_event(seeded, order) == (OrderStatus.PREPARADO, "Luis")
@@ -153,6 +153,14 @@ def test_permissions(client: TestClient, seeded: Session) -> None:
     assert client.get(url).status_code == 401
     assert client.delete(url, headers=GERENTE).status_code == 405
     assert confirm(client, route, 1, code, who=ENCARGADO).status_code == 200
+
+
+def test_stock_views_by_role(client: TestClient, seeded: Session) -> None:
+    visitor = user_headers(7)
+    for path in ("products", "movements", "locations"):
+        assert client.get(f"{W}/{path}", headers=LUIS).status_code == 403, path
+        assert client.get(f"{W}/{path}", headers=visitor).status_code == 200, path
+    assert client.get(f"{W}/layout", headers=visitor).status_code == 200
 
 
 def test_create_route_errors(client: TestClient, seeded: Session) -> None:
@@ -234,7 +242,7 @@ def test_compare(client: TestClient, seeded: Session) -> None:
 
 
 def test_manual_movements(client: TestClient, seeded: Session) -> None:
-    (product,) = client.get(f"{W}/products?q=PRD-0008", headers=LUIS).json()
+    (product,) = client.get(f"{W}/products?q=PRD-0008", headers=ENCARGADO).json()
     assert product["below_min"] and product["stock"] == 3
     place = product["locations"][0]
     body = {"product_id": product["id"], "location_id": place["location_id"]}
@@ -256,10 +264,14 @@ def test_manual_movements(client: TestClient, seeded: Session) -> None:
     assert res.status_code == 201 and res.json()["user_name"] == "Marta"
     assert post(-13, "AJUSTE").status_code == 201
     assert stock_of(seeded, "PRD-0008") == 0
-    assert len(client.get(f"{W}/movements?product_id={product['id']}", headers=LUIS).json()) == 2
+    assert (
+        len(client.get(f"{W}/movements?product_id={product['id']}", headers=ENCARGADO).json()) == 2
+    )
 
     # una entrada en una ubicación nueva crea la fila de inventario
-    empty = next(x for x in client.get(f"{W}/locations", headers=LUIS).json() if not x["products"])
+    empty = next(
+        x for x in client.get(f"{W}/locations", headers=ENCARGADO).json() if not x["products"]
+    )
     body["location_id"] = empty["id"]
     assert post(2, "ENTRADA").status_code == 201
     assert stock_of(seeded, "PRD-0008") == 2
@@ -271,6 +283,6 @@ def test_catalog_endpoints(client: TestClient, seeded: Session) -> None:
     assert len(client.get("/api/heuristics", headers=LUIS).json()) == 5
     layout = client.get(f"{W}/layout", headers=LUIS).json()
     assert layout["aisle_x"] == [0, 5, 10, 15, 20, 25] and layout["aisle_length"] == 24
-    low = client.get(f"{W}/products?below_min=true", headers=LUIS).json()
+    low = client.get(f"{W}/products?below_min=true", headers=ENCARGADO).json()
     assert {"PRD-0023", "PRD-0008"} <= {p["code"] for p in low}
-    assert client.get(f"{W}/products?q=limon", headers=LUIS).json()  # sin tildes
+    assert client.get(f"{W}/products?q=limon", headers=ENCARGADO).json()  # sin tildes
