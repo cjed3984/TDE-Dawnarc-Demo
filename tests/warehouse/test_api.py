@@ -297,6 +297,8 @@ def test_preview_saves_nothing(client: TestClient, seeded: Session) -> None:
     for who in (visitor, LUIS):
         data = client.post(url, json={"heuristic": "best"}, headers=who).json()
         assert data["winner"] != "best" and data["winner_name"]
+        ranking = data["comparison"]
+        assert len(ranking) == 5 and ranking[0]["distance"] == data["distance"]
     layout = client.get(f"{W}/layout", headers=visitor).json()
     for stop in data["stops"]:  # el índice de cada parada cae en su sitio del trazado
         point = data["waypoints"][stop["waypoint_index"]]
@@ -325,3 +327,27 @@ def test_preview_saves_nothing(client: TestClient, seeded: Session) -> None:
     )
     # una ruta real con «la mejor» guarda la heurística ganadora
     assert generate(client, order, heuristic="best")["heuristic"] != "best"
+
+
+def test_start_route(client: TestClient, seeded: Session) -> None:
+    order = new_order(seeded, ("PRD-0001", 2), ("PRD-0008", 1))
+    route = generate(client, order, assigned_user_id=4)
+    url = f"{W}/routes/{route['id']}/start"
+    for who in (ANA, GERENTE, user_headers(7)):  # otra moza, sin permiso, visita
+        assert client.post(url, headers=who).status_code == 403
+    assert client.get(f"{W}/routes/{route['id']}", headers=LUIS).json()["status"] == "GENERADA"
+    for who in (LUIS, LUIS, ENCARGADO):  # repetir no cambia nada
+        assert client.post(url, headers=who).json()["status"] == "EN_CURSO"
+    detail = client.get(f"{W}/routes/{route['id']}", headers=LUIS).json()
+    indices = [s["waypoint_index"] for s in detail["stops"]]
+    assert indices == sorted(indices) and indices[-1] < len(detail["waypoints"])
+
+    for stop in detail["stops"]:
+        assert confirm(client, detail, stop["seq"], stop["location_code"]).status_code == 200
+    assert client.post(url, headers=LUIS).status_code == 409  # completada
+
+    other = generate(client, new_order(seeded, ("PRD-0001", 1), ref="PED-9002"))
+    newer = client.post(f"{W}/routes/{other['id']}/recalculate", headers=ENCARGADO).json()
+    assert client.post(f"{W}/routes/{other['id']}/start", headers=ENCARGADO).status_code == 409
+    client.patch(f"{W}/routes/{newer['id']}/status", json={"status": "ANULADA"}, headers=ENCARGADO)
+    assert client.post(f"{W}/routes/{newer['id']}/start", headers=ENCARGADO).status_code == 409

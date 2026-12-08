@@ -274,10 +274,11 @@ def _summary(session: Session, route: PickingRoute) -> dict[str, Any]:
 
 def _detail(session: Session, route_id: int, user: User) -> dict[str, Any]:
     route = service.get_route(session, route_id, user)
+    waypoints, indices = service.route_path(session, route)
     return {
         **_summary(session, route),
         "shortages": route.shortages,
-        "waypoints": route.waypoints,
+        "waypoints": waypoints,
         "stops": [
             {
                 "seq": s.seq,
@@ -289,8 +290,9 @@ def _detail(session: Session, route_id: int, user: User) -> dict[str, Any]:
                 "items": s.items,
                 "status": s.status,
                 "confirmed_at": s.confirmed_at,
+                "waypoint_index": index,
             }
-            for s in route.stops
+            for s, index in zip(route.stops, indices, strict=True)
         ],
     }
 
@@ -351,6 +353,18 @@ def set_route_status(
 ) -> dict[str, Any]:
     service.cancel_route(session, route_id, user)
     session.commit()
+    return _detail(session, route_id, user)
+
+
+@router.post("/warehouse/routes/{route_id}/start")
+def start(
+    route_id: int,
+    session: Db,
+    user: Annotated[User, Depends(require("routes.confirm_stop"))],
+) -> dict[str, Any]:
+    service.start_route(session, route_id, user)
+    session.commit()
+    session.expire_all()
     return _detail(session, route_id, user)
 
 

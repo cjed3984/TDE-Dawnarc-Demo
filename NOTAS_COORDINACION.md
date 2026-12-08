@@ -60,6 +60,8 @@ Decisiones, cambios de contrato y estado de cada trabajo. Cada agente escribe **
   - ⚠️ **Senior, falta una línea en `auth.py` (fuera de mi encargo):** `"routes.view_all": WATCHERS`. Sin ella el Visitante recibe 403 en `#/routes/:id` y `#/m/:id` y ve «Mis rutas» vacía. Solo da lectura: confirmar, generar y anular tienen su propia acción. Las capturas de Visitante están hechas con ese cambio simulado en memoria.
   - Con el Visitante quedan los enlaces «Abrir en el móvil», «Ver pedido» y «Ver ruta» (navegación, no acciones).
 - **07 simulador listo para revisar** (preparado con `git add`, sin commit). `#/simulator[/:id]`, heurística `best` («La mejor»; la ruta real guarda la ganadora), `POST /api/warehouse/orders/{id}/preview` y `GET /api/warehouse/simulator/orders` (nuevo: el mozo no puede leer `/api/orders`; a él no se le manda el nombre del cliente). La vista se importa en `main.js` (ya no en `index.html`). «Comparar» devuelve ahora 6 filas.
+- **09 empezar ruta y heurísticas listo para revisar** (preparado con `git add`). `POST /api/warehouse/routes/{id}/start`; el detalle de ruta trae `waypoint_index` por parada y `preview` trae `comparison` con «La mejor». Sin `order_events` (el pedido no cambia de estado).
+  - **Senior:** `docs/guion_demo.md` paso 5 necesita «pulsar **Empezar ruta**» antes de escanear. Una ruta empezada ya no se puede recalcular (D-16), aunque no haya paradas recogidas.
 
 ## Web
 
