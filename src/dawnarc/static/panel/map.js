@@ -8,7 +8,7 @@ function node(tag, attrs, text) {
   return n;
 }
 
-export function drawMap(svg, layout, route, { currentSeq = null, animate = false } = {}) {
+export function drawMap(svg, layout, route, { currentSeq = null, animate = false, leg = null } = {}) {
   const length = layout.aisle_length;
   const width = layout.aisle_x[layout.aisle_x.length - 1];
   const x = (v) => v;
@@ -29,16 +29,20 @@ export function drawMap(svg, layout, route, { currentSeq = null, animate = false
     svg.append(node("text", { x: x(ax), y: -1.4, "text-anchor": "middle", "font-size": 1.3, style: "fill: var(--muted)" }, `P${String(i).padStart(2, "0")}`));
   });
 
-  svg.append(node("polyline", {
-    class: animate ? "map-route--anim" : "",
-    points: route.waypoints.map((w) => `${x(w.x)},${y(w.y)}`).join(" "),
-    style: "fill: none; stroke: var(--accent); stroke-width: .35; stroke-linejoin: round",
-  }));
+  // Con `leg` ([desde, hasta] sobre waypoints): lo recorrido atenuado y solo el tramo actual resaltado.
+  const path = leg ? route.waypoints.slice(leg[0], leg[1] + 1) : route.waypoints;
+  const line = (points, extra, cls = "") => node("polyline", {
+    class: cls,
+    points: points.map((w) => `${x(w.x)},${y(w.y)}`).join(" "),
+    style: `fill: none; stroke: var(--accent); stroke-linejoin: round; stroke-linecap: round; ${extra}`,
+  });
+  if (leg) svg.append(line(route.waypoints.slice(0, leg[0] + 1), "stroke-width: .35; opacity: .3"));
+  svg.append(line(path, `stroke-width: ${leg ? ".6" : ".35"}`, animate ? "map-route--anim" : ""));
   // Una flecha en medio de cada tramo, desplazada a la derecha de la marcha:
   // así la ida y la vuelta por el mismo pasillo no se tapan.
   const arrows = node("g", { style: "fill: var(--accent)" });
-  route.waypoints.forEach((w, i) => {
-    const p = route.waypoints[i - 1];
+  path.forEach((w, i) => {
+    const p = path[i - 1];
     if (!p) return;
     const dx = x(w.x) - x(p.x), dy = y(w.y) - y(p.y), len = Math.hypot(dx, dy);
     if (len < 2) return;

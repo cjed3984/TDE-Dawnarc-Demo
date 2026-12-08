@@ -192,3 +192,4 @@ footer { padding: 24px 16px; color: var(--muted); font-size: 13px; text-align: c
 .map-route--anim { stroke-dasharray: 1.4 .9; animation: map-dash 1.6s linear infinite; }
 @keyframes map-dash { to { stroke-dashoffset: -2.3; } }
 @media (prefers-reduced-motion: reduce) { .map-route--anim { stroke-dasharray: none; } }
+.table tr[aria-current] { background: var(--surface-2); font-weight: 700; }

@@ -36,6 +36,10 @@ class RecalculateIn(_Input):
     heuristic: str | None = Field(default=None, max_length=20)
 
 
+class PreviewIn(_Input):
+    heuristic: str | None = Field(default=None, max_length=20)
+
+
 class RouteStatusIn(_Input):
     status: Literal["ANULADA"]
 

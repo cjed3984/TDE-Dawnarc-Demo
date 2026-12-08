@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session, selectinload
 from dawnarc.auth import can, require
 from dawnarc.db import get_session
 from dawnarc.models import (
+    Customer,
     Inventory,
     Location,
     MovementReason,
@@ -28,6 +29,7 @@ from dawnarc.warehouse import service
 from dawnarc.warehouse.schemas import (
     ConfirmIn,
     MovementIn,
+    PreviewIn,
     RecalculateIn,
     RouteIn,
     RouteStatusIn,
@@ -222,6 +224,30 @@ def compare(
     order_id: int, session: Db, _: Annotated[User, Depends(require("routes.compare"))]
 ) -> dict[str, Any]:
     return service.compare(session, order_id)
+
+
+@router.get("/warehouse/simulator/orders")
+def simulator_orders(session: Db, user: Viewer) -> list[dict[str, Any]]:
+    """Pedidos simulables. El cliente solo lo ve quien puede ver pedidos (el mozo, no)."""
+    query = select(Order).options(selectinload(Order.lines)).order_by(Order.reference)
+    names: dict[int, str] = {}
+    if can(user, "orders.view"):
+        names = {c.id: c.name for c in session.scalars(select(Customer))}
+    return [
+        {
+            "id": order.id,
+            "reference": order.reference,
+            "customer_name": names.get(order.customer_id or 0),
+            "n_lines": len(order.lines),
+        }
+        for order in session.scalars(query)
+        if any(line.product_id for line in order.lines)
+    ]
+
+
+@router.post("/warehouse/orders/{order_id}/preview")
+def preview(order_id: int, session: Db, _: Viewer, body: PreviewIn | None = None) -> dict[str, Any]:
+    return service.preview(session, order_id, body.heuristic if body else None)
 
 
 def _summary(session: Session, route: PickingRoute) -> dict[str, Any]:

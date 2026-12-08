@@ -61,3 +61,14 @@ def test_deterministic(scenario: tuple[WarehouseLayout, list[PickPoint]], rnd) -
     layout, picks = scenario
     shuffled = rnd.sample(picks, len(picks))
     assert compare_heuristics(layout, picks) == compare_heuristics(layout, shuffled)  # 6
+
+
+@given(scenarios())
+def test_best_is_the_shortest(scenario: tuple[WarehouseLayout, list[PickPoint]]) -> None:
+    layout, picks = scenario
+    routes = compare_heuristics(layout, picks)
+    best = routes.pop("best")
+    assert all(best.distance <= r.distance + 1e-6 for r in routes.values())
+    # empate: gana la primera del registro, y el resultado dice cuál es
+    first = next(k for k, r in routes.items() if r.distance <= best.distance + 1e-6)
+    assert best == routes[first]

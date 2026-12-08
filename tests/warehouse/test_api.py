@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -235,7 +236,7 @@ def test_compare(client: TestClient, seeded: Session) -> None:
     assert big is not None
     body = client.post(f"{W}/orders/{big.id}/compare", headers=GERENTE).json()
     distances = [r["distance"] for r in body["results"]]
-    assert len(distances) == 5 and distances == sorted(distances)
+    assert len(distances) == 6 and distances == sorted(distances)
     assert body["baseline_distance"] > 0
     saved = client.get(f"{W}/routes?order_id={big.id}", headers=GERENTE).json()
     assert saved == []  # no guarda nada
@@ -280,9 +281,47 @@ def test_manual_movements(client: TestClient, seeded: Session) -> None:
 
 
 def test_catalog_endpoints(client: TestClient, seeded: Session) -> None:
-    assert len(client.get("/api/heuristics", headers=LUIS).json()) == 5
+    assert len(client.get("/api/heuristics", headers=LUIS).json()) == 6
     layout = client.get(f"{W}/layout", headers=LUIS).json()
     assert layout["aisle_x"] == [0, 5, 10, 15, 20, 25] and layout["aisle_length"] == 24
     low = client.get(f"{W}/products?below_min=true", headers=ENCARGADO).json()
     assert {"PRD-0023", "PRD-0008"} <= {p["code"] for p in low}
     assert client.get(f"{W}/products?q=limon", headers=ENCARGADO).json()  # sin tildes
+
+
+def test_preview_saves_nothing(client: TestClient, seeded: Session) -> None:
+    visitor = user_headers(7)
+    order = new_order(seeded, ("PRD-0001", 2), ("PRD-0008", 1), ("PRD-0020", 3))
+    url = f"{W}/orders/{order.id}/preview"
+    before = len(client.get(f"{W}/routes", headers=ENCARGADO).json())
+    for who in (visitor, LUIS):
+        data = client.post(url, json={"heuristic": "best"}, headers=who).json()
+        assert data["winner"] != "best" and data["winner_name"]
+    layout = client.get(f"{W}/layout", headers=visitor).json()
+    for stop in data["stops"]:  # el índice de cada parada cae en su sitio del trazado
+        point = data["waypoints"][stop["waypoint_index"]]
+        assert point["x"] == layout["aisle_x"][stop["aisle"]]
+        assert point["y"] == pytest.approx(
+            (stop["position"] - 0.5) * layout["location_length"], abs=1e-3
+        )
+    indices = [s["waypoint_index"] for s in data["stops"]]
+    assert indices == sorted(indices) and len(indices) == 3
+    points = [(p["x"], p["y"]) for p in data["waypoints"]]
+    length = sum(
+        abs(a - c) + abs(b - d) for (a, b), (c, d) in zip(points, points[1:], strict=False)
+    )
+    assert length == pytest.approx(data["distance"], abs=0.01)  # partir no cambia el recorrido
+
+    assert len(client.get(f"{W}/routes", headers=ENCARGADO).json()) == before
+    seeded.refresh(order)
+    assert order.status == OrderStatus.CONFIRMADO
+    assert client.post(url, json={"heuristic": "nope"}, headers=visitor).status_code == 422
+    assert client.post(f"{W}/orders/9999/preview", headers=visitor).status_code == 404
+
+    listed = client.get(f"{W}/simulator/orders", headers=visitor).json()
+    assert any(o["id"] == order.id for o in listed) and any(o["customer_name"] for o in listed)
+    assert all(
+        o["customer_name"] is None for o in client.get(f"{W}/simulator/orders", headers=LUIS).json()
+    )
+    # una ruta real con «la mejor» guarda la heurística ganadora
+    assert generate(client, order, heuristic="best")["heuristic"] != "best"
