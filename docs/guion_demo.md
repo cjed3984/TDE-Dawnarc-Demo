@@ -44,7 +44,7 @@ Primero, para lucir el algoritmo, abrir el pedido sembrado de **Restaurante El F
 
 ## Paso 5 · El operario en el móvil (60 s)
 
-En el móvil del operario, abrir `#/m/{id}` con el usuario «Luis (Mozo)». Para cada parada: escribir o pegar el código de la ubicación que se ve en pantalla (escaneo simulado) y **Confirmar**. Probar una vez un código erróneo para que se vea el aviso.
+En el móvil del operario, entrar con la cuenta del equipo, elegir «Luis (Mozo)» (abre directamente «Mis rutas») y abrir la ruta. Pulsar **Empezar ruta**: el plano marca el tramo hasta la primera parada. Para cada parada: escribir o pegar el código de la ubicación que se ve en pantalla (escaneo simulado) y **Confirmar**. Probar una vez un código erróneo para que se vea el aviso.
 
 **Esperado:** al confirmar la última parada, la ruta queda **Completada**, el pedido pasa solo a **Preparado** y en **Inventario** el stock de agua y cerveza ha bajado, con sus movimientos «Salida por pedido PED-xxxx».
 
