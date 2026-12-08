@@ -8,9 +8,13 @@
 		path /panel /panel/* /api/*
 		not path /api/health /api/public/* /api/integration/*
 	}
+	# Dos cuentas: la del equipo (elige usuario en el panel) y la de visita (solo lectura).
 	basic_auth @protected {
 		{$DAWNARC_PANEL_USER} {$DAWNARC_PANEL_HASH}
+		{$DAWNARC_VISITOR_USER} {$DAWNARC_VISITOR_HASH}
 	}
+	# Siempre se sobrescribe (vacía si no hay sesión): el navegador no puede hacerse pasar por otra cuenta.
+	request_header X-Panel-Account {http.auth.user.id}
 
 	header {
 		Strict-Transport-Security "max-age=31536000"

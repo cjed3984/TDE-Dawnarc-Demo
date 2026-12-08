@@ -19,6 +19,7 @@ services:
       DAWNARC_AUTO_CONFIRM: ${DAWNARC_AUTO_CONFIRM:-true}
       DAWNARC_WHATSAPP_NUMBER: ${DAWNARC_WHATSAPP_NUMBER:-}
       DAWNARC_SEED: ${DAWNARC_SEED:-42}
+      DAWNARC_VISITOR_USER: ${DAWNARC_VISITOR_USER:-demo}
     volumes:
       - ./data:/app/data
     networks: [interna]  # sin salida a internet ni puertos propios
@@ -34,6 +35,8 @@ services:
       DAWNARC_DOMAIN: ${DAWNARC_DOMAIN:-localhost}
       DAWNARC_PANEL_USER: ${DAWNARC_PANEL_USER:-demo}
       DAWNARC_PANEL_HASH: ${DAWNARC_PANEL_HASH:?falta DAWNARC_PANEL_HASH en .env}
+      DAWNARC_VISITOR_USER: ${DAWNARC_VISITOR_USER:-demo}
+      DAWNARC_VISITOR_HASH: ${DAWNARC_VISITOR_HASH:?falta DAWNARC_VISITOR_HASH en .env}
     ports:
       - "80:80"
       - "443:443"

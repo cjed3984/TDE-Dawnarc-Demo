@@ -31,6 +31,7 @@ class Settings:
     whatsapp_number: str | None
     seed: int
     default_heuristic: str
+    visitor_account: str | None = None
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -42,6 +43,7 @@ class Settings:
             whatsapp_number=env.get("DAWNARC_WHATSAPP_NUMBER") or None,
             seed=int(env.get("DAWNARC_SEED", "42")),
             default_heuristic=env.get("DAWNARC_DEFAULT_HEURISTIC", "combined"),
+            visitor_account=env.get("DAWNARC_VISITOR_USER") or None,
         )
 
 

@@ -7,6 +7,7 @@ from collections.abc import Callable
 from typing import Annotated
 
 from fastapi import Depends, Header, HTTPException
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from dawnarc.config import settings
@@ -15,18 +16,20 @@ from dawnarc.models import Role, User
 
 ALL = frozenset(Role)
 STAFF = frozenset({Role.GERENTE, Role.GESTOR_ALMACEN, Role.ENCARGADO})
+WATCHERS = STAFF | {Role.VISITANTE}  # ven pedidos y resumen; el mozo trabaja desde «Mis rutas»
 
 # Tabla ACTION → roles. Cada módulo añade sus acciones en su bloque; nada de `if role == ...`.
 ACTIONS: dict[str, frozenset[Role]] = {
     # --- Núcleo ---
     "admin.seed": frozenset({Role.GERENTE}),
     # --- Pedidos ---
-    "orders.view": ALL,
+    "orders.view": WATCHERS,
     "orders.create": STAFF,
     "orders.review": STAFF,
     "orders.update_status": STAFF,
     # --- Almacén ---
-    "warehouse.view": ALL,
+    "warehouse.view": ALL,  # plano y rutas: el mozo los necesita
+    "stock.view": WATCHERS,
     "routes.generate": STAFF,  # generar, recalcular y anular
     "routes.compare": STAFF,
     "routes.view_all": STAFF,  # el mozo solo ve las suyas (lo comprueba el servicio)
@@ -35,10 +38,21 @@ ACTIONS: dict[str, frozenset[Role]] = {
 }
 
 
+def is_visitor(x_panel_account: str | None) -> bool:
+    """Caddy pone en X-Panel-Account la cuenta usada al entrar (el navegador no puede fijarla)."""
+    return settings.visitor_account is not None and x_panel_account == settings.visitor_account
+
+
 def current_user(
     session: Annotated[Session, Depends(get_session)],
     x_user_id: Annotated[str | None, Header()] = None,
+    x_panel_account: Annotated[str | None, Header()] = None,
 ) -> User:
+    if is_visitor(x_panel_account):  # la cuenta de visita no puede elegir otro usuario
+        visitor = session.scalar(select(User).where(User.role == Role.VISITANTE).limit(1))
+        if visitor is None:
+            raise HTTPException(401, "No existe el usuario de visita.")
+        return visitor
     if not x_user_id or not x_user_id.isdigit():
         raise HTTPException(401, "Elige un usuario en el selector (falta X-User-Id).")
     user = session.get(User, int(x_user_id))

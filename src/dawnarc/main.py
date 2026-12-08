@@ -7,19 +7,20 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Header
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from dawnarc import models
-from dawnarc.auth import require_integration_key
+from dawnarc.auth import ACTIONS, is_visitor, require_integration_key
 from dawnarc.config import settings
 from dawnarc.dashboard.router import router as dashboard_router
 from dawnarc.db import Base, SessionLocal, engine, get_session
 from dawnarc.errors import install_error_handlers
 from dawnarc.integration.router import router as integration_router
+from dawnarc.models import Role
 from dawnarc.orders.router import router as orders_router
 from dawnarc.warehouse.router import router as warehouse_router
 
@@ -60,9 +61,18 @@ def create_app(*, use_lifespan: bool = True) -> FastAPI:
         return {"whatsapp_number": settings.whatsapp_number}
 
     @app.get("/api/users", tags=["núcleo"])
-    def users(session: Annotated[Session, Depends(get_session)]) -> list[dict[str, object]]:
-        rows = session.scalars(select(models.User).order_by(models.User.id))
-        return [{"id": u.id, "name": u.name, "role": u.role} for u in rows]
+    def users(
+        session: Annotated[Session, Depends(get_session)],
+        x_panel_account: Annotated[str | None, Header()] = None,
+    ) -> list[dict[str, object]]:
+        query = select(models.User).order_by(models.User.id)
+        if is_visitor(x_panel_account):
+            query = query.where(models.User.role == Role.VISITANTE)
+        return [
+            {"id": u.id, "name": u.name, "role": u.role,
+             "permissions": sorted(a for a, roles in ACTIONS.items() if u.role in roles)}
+            for u in session.scalars(query)
+        ]  # fmt: skip
 
     @app.get("/", include_in_schema=False)
     def landing() -> Response:

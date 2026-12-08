@@ -78,9 +78,9 @@ def test_review_edit_and_confirm(client: TestClient, seeded: Session) -> None:
     assert res.status_code == 409 and res.json()["code"] == "PEDIDO_NO_EDITABLE"
 
 
-def test_mozo_can_view_but_not_change(client: TestClient, seeded: Session) -> None:
+def test_mozo_cannot_see_or_change_orders(client: TestClient, seeded: Session) -> None:
     order_id = by_ref(seeded, "PED-0007").id
-    assert client.get("/api/orders", headers=LUIS).status_code == 200
+    assert client.get("/api/orders", headers=LUIS).status_code == 403  # trabaja desde «Mis rutas»
     assert status(client, order_id, "CANCELADO", LUIS).status_code == 403
     body = {"customer_id": 1, "lines": [{"product_id": 1, "quantity": 1}]}
     assert client.post("/api/orders", json=body, headers=LUIS).status_code == 403

@@ -36,6 +36,7 @@ USERS = [
     ("Luis", Role.MOZO),
     ("Ana", Role.MOZO),
     ("Javi", Role.MOZO),
+    ("Visitante", Role.VISITANTE),
 ]
 
 CUSTOMERS = [

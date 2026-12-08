@@ -255,7 +255,8 @@ export async function api(path, { method = "GET", body } = {})   // añade X-Use
 // static/panel/app.js
 export function registerView(pattern, render)   // pattern: "#/orders/:id"; render(el, params) → void | cleanup()
 export function navigate(hash)
-export function currentUser()                   // {id, name, role} del selector de usuario
+export function currentUser()                   // {id, name, role, permissions} del selector de usuario
+export function can(action)                     // ¿currentUser tiene esta acción de auth.ACTIONS? Solo para ocultar; manda la API
 // static/panel/ui.js
 export function toast(message, kind = "info")   // kind: info | success | warning | danger
 export function statusBadge(status)             // HTMLElement con el color de la tabla 9 de la guía de estilo
@@ -283,7 +284,7 @@ Claves primarias enteras autoincrementales. Fechas en UTC (`DateTime(timezone=Tr
 
 | Tabla | Campos | Bloque |
 |---|---|---|
-| `users` | `id`, `name`, `role` (`GERENTE`, `GESTOR_ALMACEN`, `ENCARGADO`, `MOZO`) | Núcleo |
+| `users` | `id`, `name`, `role` (`GERENTE`, `GESTOR_ALMACEN`, `ENCARGADO`, `MOZO`, `VISITANTE`) | Núcleo |
 | `customers` | `id`, `name` (negocio ficticio), `phone` (ficticio, único, formato `34600000001`), `city`, `created_at` | Pedidos |
 | `products` | `id`, `code` (único, `PRD-0001`), `name`, `unit` (`caja`, `pack`, `unidad`, `barril`…), `aliases` (JSON, lista de sinónimos en minúsculas), `min_stock` | Almacén |
 | `warehouse_layout` | `id`, `n_aisles`, `positions_per_aisle`, `location_length`, `aisle_spacing`, `depot_x`, `created_at` | Almacén |
@@ -324,7 +325,7 @@ Un pedido que llega por la integración entra como `PENDIENTE_REVISION` y pasa *
 
 ## 9. Seguridad (no negociable)
 
-- Panel y API del panel protegidos por **usuario y contraseña en Caddy** (`basic_auth`). Dentro, el usuario activo se elige con el selector (cabecera `X-User-Id`, como en la especificación del picking): basta para una demo.
+- Panel y API del panel protegidos por **usuario y contraseña en Caddy** (`basic_auth`) con dos cuentas: la del **equipo** elige el usuario activo con el selector (cabecera `X-User-Id`) y la de **visita** (la de la clase) entra siempre como `VISITANTE`, solo lectura. Caddy escribe la cuenta en `X-Panel-Account` (el navegador no puede fijarla) y `auth.current_user` la respeta.
 - Rutas públicas: `/` (landing), `/static/*`, `/api/health`, `/api/public/config`.
 - `/api/integration/*`: solo con `X-API-Key` correcta (comparación con `hmac.compare_digest`); `401` si falta o no coincide. Caddy **no** la expone a internet: Hermes la usa por `127.0.0.1:8000`.
 - El contenedor publica `127.0.0.1:8000` (para Hermes en el host) y Caddy publica 80/443. Nada más.

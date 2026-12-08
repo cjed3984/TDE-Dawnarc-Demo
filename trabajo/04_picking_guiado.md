@@ -1,0 +1,14 @@
+# 04 · Picking guiado y permisos en las vistas de almacén
+- **Objetivo:** que el mozo tenga su pestaña «Mis rutas» con un picking guiado como el del prototipo de la 2.ª entrega: parada actual en grande, escaneo, progreso, siguientes paradas y **el plano con la ruta y la parada actual resaltada**. Y que las vistas de almacén oculten lo que el usuario no puede hacer (el Visitante solo mira).
+- **Lee antes:** CLAUDE.md (§7.3 tiene `can()` nuevo; §9 cuentas), `NOTAS_COORDINACION.md` D-19, y el prototipo en `/tmp/claude-1001/picking-prototype` (sobre todo `src/picking/web/mobile.js` y `map.js`: `opts.currentSeq` y la animación `map-route-anim`). Es referencia, no se copia tal cual: nuestro panel usa `el()`, módulos ES y las clases de `docs/guia_estilo.md`.
+- **Archivos que son tuyos:** `views/mobile.js`, `views/route.js`, `views/stock.js`, `map.js`, `warehouse/router.py` (solo para usar `stock.view` en los GET de inventario y movimientos), `tests/warehouse/`. En `styles.css`, **solo** un bloque nuevo al final delimitado con `/* === almacén: picking guiado === */` si falta alguna clase.
+- **Contratos:** `drawMap`/`createMap` conservan su firma (opciones nuevas opcionales: `currentSeq`, `animate`). `can(action)` de `app.js` con las acciones de `auth.ACTIONS` (`routes.generate`, `routes.compare`, `routes.confirm_stop`, `stock.adjust`, `stock.view`, `warehouse.view`).
+- **Qué hacer:**
+  1. `#/m/:id`: tarjeta de la parada actual (código grande, pasillo/posición/lado, productos con cantidad), barra de progreso, escaneo + «Confirmar» + «Simular escaneo correcto», «Siguientes paradas» plegable y **el plano** (recogidas, pendientes y la actual resaltada; se redibuja al confirmar). Animación del trazado que respete `prefers-reduced-motion`. Pensado para 360 px.
+  2. `#/m`: es la pantalla de inicio del mozo: sus rutas, activas primero. El encargado ve las activas de todos.
+  3. Sustituye las constantes de roles (`STAFF`, `CAN_ADJUST`) por `can(...)`. Con el Visitante, la ruta y el inventario se ven sin botones ni formularios.
+  4. GET de inventario y movimientos con `require("stock.view")` (el mozo ya no los ve; el Visitante sí).
+- **Fuera de este encargo:** el menú y la redirección por rol (lo hace web), pedidos, Telegram, cambios de modelos o de `auth.py`.
+- **Criterios de aceptación:** `make test` y `make lint` en verde; capturas a 360 px de `#/m/:id` (Luis) con el plano y la parada resaltada, y de `#/routes/:id` como Visitante sin botones (cliente Marionette en `/tmp/claude-1001/dawnarc_ff.py`; el Visitante se simula con la cabecera en tests y, en el navegador, eligiendo el usuario 7).
+- **Rama y worktree:** `trabajo/almacen` en `../wt-almacen` (haz `git merge main` primero).
+- **Al terminar:** commit en tu rama (sin push) y una línea en tu sección de `NOTAS_COORDINACION.md`.

@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from dawnarc import models
 from dawnarc.auth import ACTIONS, require
+from dawnarc.config import settings
 from dawnarc.db import Base, make_engine
 from dawnarc.seed import AFTER_ROUTE, seed
 from tests.conftest import SEED_NOW, TEST_KEY
@@ -54,7 +55,13 @@ def test_integration_key_accepted(client: TestClient) -> None:
 def test_users_listed(client: TestClient, seeded: Session) -> None:
     users = client.get("/api/users").json()
     assert [u["name"] for u in users][:3] == ["Antonio", "Marta", "Rafa"]
-    assert {u["role"] for u in users} == {"GERENTE", "GESTOR_ALMACEN", "ENCARGADO", "MOZO"}
+    assert {u["role"] for u in users} == {
+        "GERENTE",
+        "GESTOR_ALMACEN",
+        "ENCARGADO",
+        "MOZO",
+        "VISITANTE",
+    }
 
 
 def test_require_rejects_unknown_action() -> None:
@@ -92,7 +99,7 @@ def test_seed_is_reproducible() -> None:
 def test_seed_contents(seeded: Session) -> None:
     s = seeded
     count = lambda m: s.scalar(select(func.count()).select_from(m))  # noqa: E731
-    assert count(models.User) == 6
+    assert count(models.User) == 7
     assert count(models.Customer) == 8
     assert count(models.Location) == 6 * 20 * 2
     assert 35 <= count(models.Product) <= 45
@@ -148,3 +155,24 @@ def test_seed_contents(seeded: Session) -> None:
         assert {m.reason for m in exits} == {models.MovementReason.SALIDA_PEDIDO}, order.reference
     assert faro.created_at.tzinfo is not None
     assert faro.created_at.astimezone(UTC) < datetime(2026, 12, 9, 10, 0, tzinfo=UTC)
+
+
+def test_visitor_account_is_read_only_and_cannot_pick_another_user(
+    client: TestClient, seeded: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "visitor_account", "demo")
+    visit = {"X-Panel-Account": "demo", "X-User-Id": "1"}  # pide ser Antonio: no cuela
+    users = client.get("/api/users", headers=visit).json()
+    assert [(u["name"], u["role"]) for u in users] == [("Visitante", "VISITANTE")]
+    assert "orders.view" in users[0]["permissions"]
+    assert "orders.review" not in users[0]["permissions"]
+    assert client.get("/api/orders", headers=visit).status_code == 200
+    assert client.get("/api/dashboard", headers=visit).status_code == 200
+    body = {"customer_id": 1, "lines": [{"product_id": 1, "quantity": 1}]}
+    assert client.post("/api/orders", json=body, headers=visit).status_code == 403
+    move = {"product_id": 1, "location_id": 1, "quantity": 5, "reason": "ENTRADA"}
+    assert client.post("/api/warehouse/movements", json=move, headers=visit).status_code == 403
+    # La cuenta del equipo sigue eligiendo usuario.
+    team = {"X-Panel-Account": "equipo", "X-User-Id": "1"}
+    assert client.post("/api/orders", json=body, headers=team).status_code == 201
+    assert len(client.get("/api/users", headers=team).json()) == 7

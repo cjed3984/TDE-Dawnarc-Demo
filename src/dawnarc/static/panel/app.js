@@ -7,7 +7,7 @@ let cleanup = null;
 let users = [];
 const USER_KEY = "dawnarc.userId";
 const THEME_KEY = "dawnarc.theme";
-const ROLES = { GERENTE: "Gerente", GESTOR_ALMACEN: "Gestión de almacén", ENCARGADO: "Encargado", MOZO: "Mozo" };
+const ROLES = { GERENTE: "Gerente", GESTOR_ALMACEN: "Gestión de almacén", ENCARGADO: "Encargado", MOZO: "Mozo", VISITANTE: "solo lectura" };
 const TITLES = [
   [/^#\/$/, "Resumen"],
   [/^#\/orders$/, "Pedidos"],
@@ -30,6 +30,11 @@ export function registerView(pattern, render) {
 export function navigate(hash) {
   if (location.hash === hash) route();
   else location.hash = hash;
+}
+
+// Para ocultar lo que el usuario no puede hacer; quien manda es la API (permisos de /api/users).
+export function can(action) {
+  return currentUser()?.permissions?.includes(action) ?? false;
 }
 
 export function currentUser() {

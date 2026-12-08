@@ -33,6 +33,7 @@ class Role(StrEnum):
     GESTOR_ALMACEN = "GESTOR_ALMACEN"
     ENCARGADO = "ENCARGADO"
     MOZO = "MOZO"
+    VISITANTE = "VISITANTE"  # solo lectura: la cuenta de visita de Caddy entra siempre con este
 
 
 class User(Base):

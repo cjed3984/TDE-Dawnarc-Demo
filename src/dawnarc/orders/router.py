@@ -140,4 +140,3 @@ def post_status(
 def customers(session: Db) -> list[dict[str, Any]]:
     rows = session.scalars(select(Customer).order_by(Customer.name))
     return [{"id": c.id, "name": c.name, "phone": c.phone} for c in rows]
-
