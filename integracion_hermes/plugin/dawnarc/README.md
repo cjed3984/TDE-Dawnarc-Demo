@@ -73,6 +73,19 @@ cp -r integracion_hermes/plugin/dawnarc ~/.hermes/plugins/dawnarc
 ln -s ~/.hermes/plugins/dawnarc ~/.hermes/profiles/comercial/plugins/dawnarc
 ```
 
-En el perfil `comercial`: `DAWNARC_INTEGRATION_KEY` en su `.env` (`600`); en `config.yaml`, `plugins.enabled` con `dawnarc`, `platform_toolsets.telegram: [dawnarc]` y fuera los *toolsets* que el bot no necesita (terminal, archivos, web, navegador, ejecución de código, delegación, cron, conector móvil). Comprobar con `hermes -p comercial plugins doctor dawnarc` y reiniciar la pasarela desde fuera de ella (`systemctl --user restart hermes-gateway.service`).
+En el perfil `comercial`: `DAWNARC_INTEGRATION_KEY` en su `.env` (`600`); en `config.yaml`, `plugins.enabled` con `dawnarc`, `platform_toolsets.telegram: [dawnarc]` y fuera los *toolsets* que el bot no necesita (terminal, archivos, web, navegador, ejecución de código, delegación, cron, conector móvil). El bot es público: **activa el control de comandos**, o Hermes trata a todos como administradores (sin `allow_admin_from`, cualquiera ejecuta cualquier comando; `TELEGRAM_ALLOW_ADMIN_USERS` del `.env` no lo activa). En el `config.yaml` del perfil:
+
+```yaml
+platforms:
+  telegram:
+    extra:
+      allow_admin_from: ["<ID de Telegram del administrador>"]
+      user_allowed_commands: []          # el resto: solo /help y /whoami
+      group_allow_admin_from: ["<mismo ID>"]
+      group_user_allowed_commands: []
+      command_menu: {max_commands: 1, priority_mode: replace, priority: [help]}
+```
+
+Comprobar con `hermes -p comercial plugins doctor dawnarc` y reiniciar la pasarela desde fuera de ella (`systemctl --user restart hermes-gateway.service`).
 
 Código y pruebas: repositorio de la demo, `integracion_hermes/plugin/dawnarc/` y `tests/test_hermes_plugin.py`. Contrato de la API: `docs/contrato_hermes.md` §7.
