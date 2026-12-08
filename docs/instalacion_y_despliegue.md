@@ -165,6 +165,7 @@ Desde **tu portátil** (lo que ve internet), con `DOMINIO` el de `.env`:
 | Ver registros | `sudo docker compose logs -f dawnarc` |
 | Reiniciar los datos | `sudo make reset-demo` |
 | Reiniciar el servicio | `sudo docker compose restart dawnarc` |
+| Cambiar usuario y contraseña del panel | `sudo scripts/cambiar_acceso.sh` |
 | Actualizar | sección 2 |
 | Copia de la base de datos | `sudo cp data/dawnarc.db data/dawnarc-$(date +%F).db` |
 
