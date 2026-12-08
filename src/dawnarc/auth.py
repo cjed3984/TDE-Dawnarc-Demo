@@ -28,6 +28,8 @@ ACTIONS: dict[str, frozenset[Role]] = {
     "orders.create": STAFF,
     "orders.review": STAFF,
     "orders.update_status": STAFF,
+    "registrations.view": WATCHERS,
+    "registrations.review": frozenset({Role.GERENTE, Role.ENCARGADO}),
     # --- Almacén ---
     "warehouse.view": ALL,  # plano y rutas: el mozo los necesita
     "stock.view": WATCHERS,

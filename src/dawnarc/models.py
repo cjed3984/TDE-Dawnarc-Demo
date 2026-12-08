@@ -58,7 +58,14 @@ class OrderStatus(StrEnum):
 
 class OrderSource(StrEnum):
     WHATSAPP = "WHATSAPP"
+    TELEGRAM = "TELEGRAM"
     MANUAL = "MANUAL"
+
+
+class RegistrationStatus(StrEnum):
+    PENDIENTE = "PENDIENTE"
+    APROBADA = "APROBADA"
+    RECHAZADA = "RECHAZADA"
 
 
 class Customer(Base):
@@ -125,6 +132,31 @@ class OrderEvent(Base):
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
     order: Mapped[Order] = relationship(back_populates="events")
+
+
+class Registration(Base):
+    """Alta de un cliente pedida por Telegram (contrato_hermes.md §7). Una persona la revisa; al
+    aprobarla, esa cuenta de Telegram queda asociada a un cliente y ya puede hacer pedidos."""
+
+    __tablename__ = "registrations"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # Lo pone el plugin de Hermes a partir de la sesión de Telegram, nunca el modelo.
+    telegram_user_id: Mapped[str] = mapped_column(String(20), index=True)
+    telegram_name: Mapped[str | None] = mapped_column(String(120))
+    business_name: Mapped[str] = mapped_column(String(120))
+    tax_id: Mapped[str] = mapped_column(String(20))  # CIF (ficticio en la demo)
+    address: Mapped[str] = mapped_column(String(200))
+    city: Mapped[str] = mapped_column(String(80))
+    contact_name: Mapped[str] = mapped_column(String(120))
+    phone: Mapped[str] = mapped_column(String(15))
+    status: Mapped[RegistrationStatus] = mapped_column(_enum(RegistrationStatus), index=True)
+    customer_id: Mapped[int | None] = mapped_column(ForeignKey("customers.id"))  # al aprobar
+    review_note: Mapped[str | None] = mapped_column(String(300))  # motivo del rechazo
+    reviewed_by: Mapped[str | None] = mapped_column(String(80))  # nombre del usuario del panel
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    reviewed_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+
+    customer: Mapped[Customer | None] = relationship()
 
 
 # --- Almacén ---

@@ -125,7 +125,7 @@ El guion exacto, que es también la **prueba de aceptación final**, está en `d
 | `DAWNARC_DB_URL` | `sqlite:///data/dawnarc.db` | Base de datos |
 | `DAWNARC_INTEGRATION_KEY` | `cambia-esto-por-32-caracteres-aleatorios` | Clave que Hermes envía en `X-API-Key` |
 | `DAWNARC_AUTO_CONFIRM` | `true` | Confirmar solos los pedidos claros (sección 8.2) |
-| `DAWNARC_WHATSAPP_NUMBER` | `34600000000` | Número de la demo para el botón de la landing (sin `+`) |
+| `DAWNARC_TELEGRAM_BOT` | `dawnarc_orders_bot` | Bot de Telegram de la demo para el botón de la landing (sin `@`) |
 | `DAWNARC_SEED` | `42` | Semilla de los datos de prueba |
 | `DAWNARC_DOMAIN` | `demo.ejemplo.com` o `1.2.3.4.sslip.io` | Dominio para Caddy |
 | `DAWNARC_PANEL_USER` / `DAWNARC_PANEL_HASH` | `demo` / hash bcrypt de Caddy | Acceso al panel |

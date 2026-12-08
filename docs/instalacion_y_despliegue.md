@@ -113,7 +113,7 @@ printf '%s\n' 'CONTRASEÑA_VISITA' | python3 scripts/hash_password.py   # → DA
 sudo nano .env
 ```
 
-En `.env`: `DAWNARC_DOMAIN` (sin dominio: `IP.sslip.io`, p. ej. `62.83.175.55.sslip.io`), las dos cuentas del panel (`DAWNARC_PANEL_USER`/`_HASH` para el equipo y `DAWNARC_VISITOR_USER`/`_HASH` para la visita, que entra en solo lectura), `DAWNARC_SESSION_SECRET`, `DAWNARC_INTEGRATION_KEY`, `DAWNARC_WHATSAPP_NUMBER`, `DAWNARC_UID=901` y `CADDY_UID=902`. Después, para cambiar usuario o contraseña: `sudo scripts/cambiar_acceso.sh equipo|visita`.
+En `.env`: `DAWNARC_DOMAIN` (sin dominio: `IP.sslip.io`, p. ej. `62.83.175.55.sslip.io`), las dos cuentas del panel (`DAWNARC_PANEL_USER`/`_HASH` para el equipo y `DAWNARC_VISITOR_USER`/`_HASH` para la visita, que entra en solo lectura), `DAWNARC_SESSION_SECRET`, `DAWNARC_INTEGRATION_KEY`, `DAWNARC_UID=901` y `CADDY_UID=902`. Después, para cambiar usuario o contraseña: `sudo scripts/cambiar_acceso.sh equipo|visita`.
 
 ### 3.3 Arrancar y comprobar
 

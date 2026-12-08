@@ -1,6 +1,6 @@
 # Contrato de integración con Hermes
 
-Hermes es el agente de WhatsApp que ya funciona en el VPS. Recibe los mensajes de los clientes, entiende qué piden y **llama a esta API** para registrar pedidos y consultar su estado. Este documento es el contrato: el módulo de pedidos lo implementa y Blas configura Hermes para usarlo (`integracion_hermes/SKILL.md`).
+Hermes es el agente de mensajería que ya funciona en el VPS (en la demo, el bot de Telegram `@dawnarc_orders_bot`, perfil `comercial`; el producto admite WhatsApp y Telegram). Recibe los mensajes de los clientes, entiende qué piden y **llama a esta API** para registrar pedidos y consultar su estado. Este documento es el contrato: el módulo de pedidos lo implementa y Blas configura Hermes para usarlo (`integracion_hermes/SKILL.md`).
 
 ## 1. Conexión
 
@@ -115,3 +115,89 @@ Si Hermes envía `product_code` pero no existe, se trata como no reconocido (no 
 - Producto no reconocido, stock insuficiente, cliente nuevo o `needs_review: true` → `PENDIENTE_REVISION` con su motivo.
 - `GET /orders/{ref}` con teléfono distinto → `404`.
 - Mensaje de más de 2000 caracteres o cantidad 0 → `422`.
+
+## 7. Telegram: clientes verificados (D-24)
+
+En Telegram, **nadie puede pedir en nombre de otro**. La primera vez, el cliente rellena un formulario de alta; una persona del equipo lo revisa en el panel (`#/registrations`) y, al aprobarlo, esa cuenta de Telegram queda asociada a un cliente. Solo entonces puede pedir y consultar sus pedidos.
+
+**Identidad.** Todas las rutas de esta sección exigen, además de `X-API-Key`, la cabecera `X-Telegram-User-Id` (solo dígitos, 1–20). La pone **el *plugin* de Hermes** (`integracion_hermes/plugin/`) a partir de la sesión de Telegram (`HERMES_SESSION_ACTOR_ID`); el modelo no la ve ni puede cambiarla, porque no es un parámetro de ninguna herramienta. Sin cabecera válida → `422`. El *plugin* nunca usa las rutas por teléfono de §3–§4.
+
+Errores propios: `403 CLIENTE_NO_VERIFICADO` (sin alta aprobada), `409 ALTA_PENDIENTE`, `409 YA_VERIFICADO`. Cada `detail` está escrito para poder enseñárselo al cliente tal cual.
+
+### 7.1 `GET /telegram/me`
+
+Quién es esta cuenta para DawnArc. Lo primero que consulta el bot en cada conversación.
+
+```json
+{
+  "status": "VERIFICADO",
+  "customer": {"name": "Bar La Esquina", "city": "Málaga"},
+  "rejection_reason": null,
+  "profile": {
+    "usual_products": [
+      {"code": "PRD-0001", "name": "Agua mineral 1,5 L (pack de 6)", "usual_quantity": 3, "times_ordered": 4}
+    ],
+    "last_order": { "...": "mismo formato que §4" },
+    "order_every_days": 7.0,
+    "next_order_expected": "2026-12-15",
+    "order_due": false
+  },
+  "message_for_customer": "¡Hola de nuevo, Bar La Esquina! ¿Te preparo lo de siempre?"
+}
+```
+
+- `status`: `SIN_ALTA` (nunca la pidió), `PENDIENTE` (la está revisando el equipo), `RECHAZADA` (la última se rechazó: `rejection_reason` dice por qué y puede volver a pedirla) o `VERIFICADO`. Si la cuenta tiene un alta aprobada, manda esa.
+- `customer` y `profile` solo con `VERIFICADO` (si no, `null`).
+- `profile` (heurística, `orders/profile.py`, solo con pedidos no cancelados):
+  - `usual_products`: hasta 5, ordenados por `times_ordered` (pedidos en los que aparece) y luego por unidades totales; `usual_quantity` es la cantidad que más repite (empate: la del pedido más reciente).
+  - `last_order`: el último pedido (formato §4) o `null`.
+  - `order_every_days`: mediana de días entre pedidos, con 1 decimal; `null` con menos de 3 pedidos. `next_order_expected` = fecha del último + esa mediana (`null` si no hay mediana); `order_due` = hoy ≥ esa fecha.
+- `message_for_customer`: saludo adecuado al estado (pedir el formulario, «lo está revisando el equipo», motivo del rechazo o saludo con sugerencia).
+
+### 7.2 `POST /telegram/registrations`
+
+Envía el formulario de alta. `201` con la misma respuesta que §7.1 (`status: PENDIENTE`).
+
+```json
+{
+  "business_name": "Bar La Esquina", "tax_id": "B00000001",
+  "address": "Calle Ficticia 1", "city": "Málaga",
+  "contact_name": "Lucía Martín", "phone": "34600000001",
+  "telegram_name": "Lucía"
+}
+```
+
+| Campo | Regla |
+|---|---|
+| `business_name`, `contact_name` | Obligatorios, 2–120 caracteres (se recortan espacios). |
+| `tax_id` | CIF: obligatorio, 9 caracteres, letra + 7 dígitos + dígito o letra (`^[A-Za-z]\d{7}[0-9A-Za-z]$`, se guarda en mayúsculas). No se comprueba el dígito de control. |
+| `address` | Obligatoria, 5–200. `city`: obligatoria, 2–80. |
+| `phone` | Como en §3 (solo dígitos, 8–15). |
+| `telegram_name` | Opcional, ≤ 120. Lo pone el *plugin* con el nombre de la cuenta, para que quien revisa sepa quién escribe. |
+
+Con un alta `PENDIENTE` → `409 ALTA_PENDIENTE`; ya `VERIFICADO` → `409 YA_VERIFICADO`. Tras un rechazo sí se puede volver a enviar (crea otra fila).
+
+### 7.3 `POST /telegram/orders`
+
+Como §3, pero **sin** `customer_phone` ni `customer_name`: el cliente es el asociado a la cuenta. `external_id` es opcional; el servidor lo guarda como `tg:<telegram_user_id>:<external_id>` (idempotente por cuenta) y, si falta, genera uno. El pedido se guarda con `source = TELEGRAM` y sigue las reglas de confirmación automática de CLAUDE.md §8.2 (el cliente está reconocido). Sin alta aprobada → `403 CLIENTE_NO_VERIFICADO`. Respuesta: la de §3.
+
+### 7.4 `GET /telegram/orders?limit=3` y `GET /telegram/orders/{reference}`
+
+Como §4 y §4.1, pero solo con los pedidos del cliente asociado (un pedido de otro cliente → `404`). Sin alta aprobada → `403 CLIENTE_NO_VERIFICADO`.
+
+### 7.5 Panel (API del panel, no de integración)
+
+- `GET /api/registrations?status=PENDIENTE` (`registrations.view`): lista, la más reciente primero; sin `status`, todas.
+- `POST /api/registrations/{id}/approve` (`registrations.review`: gerente y encargado) con `{"customer_id": null}` → crea un cliente nuevo con los datos del formulario (`verified = true`); si ya hay un cliente con ese teléfono → `409 TELEFONO_EN_USO` (hay que asociarlo). Con `{"customer_id": 3}` → lo asocia a ese cliente existente (varias cuentas de Telegram pueden ser del mismo cliente).
+- `POST /api/registrations/{id}/reject` con `{"reason": "…"}` (1–300; se le enseña al cliente).
+- Solo se revisa un alta `PENDIENTE`; si no → `409 ALTA_YA_REVISADA`. Se guardan `reviewed_by` (nombre del usuario) y `reviewed_at`.
+
+### 7.6 Pruebas obligatorias
+
+- Sin `X-Telegram-User-Id` o con letras → `422`; sin clave → `401`.
+- Pedir o consultar pedidos sin alta, con alta pendiente o rechazada → `403`.
+- Alta → aprobada (nuevo y asociado) → `me` `VERIFICADO` → pedido con `source = TELEGRAM` y el cliente correcto, sin poder elegir otro.
+- La cuenta A no ve los pedidos de la cuenta B ni los de otro cliente (`404`).
+- Mismo `external_id` de dos cuentas distintas → dos pedidos; de la misma → uno.
+- Doble alta pendiente → `409`; aprobar dos veces → `409`; teléfono en uso → `409`; el Visitante y el mozo no pueden aprobar (`403`).
+- Heurística: menos de 3 pedidos → sin cadencia; mediana y cantidad habitual con datos fijos.

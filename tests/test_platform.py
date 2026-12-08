@@ -30,7 +30,7 @@ def test_app_mounts_every_module_router(client: TestClient) -> None:
 
 
 def test_public_config(client: TestClient) -> None:
-    assert "whatsapp_number" in client.get("/api/public/config").json()
+    assert client.get("/api/public/config").json() == {"telegram_bot": "dawnarc_orders_bot"}
 
 
 @pytest.mark.parametrize(

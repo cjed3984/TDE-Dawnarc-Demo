@@ -26,7 +26,7 @@ Si la base de datos está vacía al arrancar, la app carga sola los datos de dem
 | `DAWNARC_DB_URL` | Base de datos (`sqlite:///data/dawnarc.db`) |
 | `DAWNARC_INTEGRATION_KEY` | Clave que Hermes envía en `X-API-Key` (`openssl rand -hex 32`) |
 | `DAWNARC_AUTO_CONFIRM` | Confirmar solos los pedidos claros (`true`) |
-| `DAWNARC_WHATSAPP_NUMBER` | Número de la demo para el botón de la landing (solo dígitos) |
+| `DAWNARC_TELEGRAM_BOT` | Bot de Telegram de la demo para el botón de la landing (sin `@`) |
 | `DAWNARC_SEED` | Semilla de los datos de demostración (`42`) |
 | `DAWNARC_DOMAIN` | Dominio para Caddy (`localhost`, `demo.ejemplo.com` o `IP.sslip.io`) |
 | `DAWNARC_PANEL_USER` / `DAWNARC_PANEL_HASH` | Usuario y hash bcrypt de Caddy para el panel (cada `$` como `$$`) |

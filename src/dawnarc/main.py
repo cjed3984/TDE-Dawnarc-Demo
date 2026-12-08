@@ -59,8 +59,8 @@ def create_app(*, use_lifespan: bool = True) -> FastAPI:
         return {"status": "ok"}
 
     @app.get("/api/public/config", tags=["núcleo"])
-    def public_config() -> dict[str, str | None]:
-        return {"whatsapp_number": settings.whatsapp_number}
+    def public_config() -> dict[str, str]:
+        return {"telegram_bot": settings.telegram_bot}
 
     @app.get("/api/users", tags=["núcleo"])
     def users(

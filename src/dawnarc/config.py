@@ -28,7 +28,7 @@ class Settings:
     db_url: str
     integration_key: str
     auto_confirm: bool
-    whatsapp_number: str | None
+    telegram_bot: str
     seed: int
     default_heuristic: str
     visitor_account: str | None = None
@@ -44,7 +44,7 @@ class Settings:
             db_url=env.get("DAWNARC_DB_URL", "sqlite:///data/dawnarc.db"),
             integration_key=env.get("DAWNARC_INTEGRATION_KEY", ""),
             auto_confirm=env.get("DAWNARC_AUTO_CONFIRM", "true").lower() in {"1", "true", "yes"},
-            whatsapp_number=env.get("DAWNARC_WHATSAPP_NUMBER") or None,
+            telegram_bot=env.get("DAWNARC_TELEGRAM_BOT", "dawnarc_orders_bot").lstrip("@"),
             seed=int(env.get("DAWNARC_SEED", "42")),
             default_heuristic=env.get("DAWNARC_DEFAULT_HEURISTIC", "combined"),
             visitor_account=env.get("DAWNARC_VISITOR_USER") or None,
