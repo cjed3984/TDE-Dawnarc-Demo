@@ -23,7 +23,7 @@ def _heuristic(name: str, path: Callable[[WarehouseLayout, Aisles], list[Waypoin
     return run
 
 
-HEURISTICS: dict[str, Heuristic] = {
+_BASIC: dict[str, Heuristic] = {
     name: _heuristic(name, path)
     for name, path in (
         ("s_shape", s_shape.path),
@@ -33,3 +33,12 @@ HEURISTICS: dict[str, Heuristic] = {
         ("combined", combined.path),
     )
 }
+
+
+def _best(layout: WarehouseLayout, picks: Sequence[PickPoint]) -> Route:
+    """La más corta de todas (empate: la primera). `Route.heuristic` dice cuál ha ganado."""
+    # redondeo: dos recorridos iguales pueden diferir en el último decimal al sumar tramos
+    return min((run(layout, picks) for run in _BASIC.values()), key=lambda r: round(r.distance, 6))
+
+
+HEURISTICS: dict[str, Heuristic] = {**_BASIC, "best": _best}

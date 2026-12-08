@@ -40,6 +40,7 @@ from dawnarc.warehouse.geometry import WarehouseLayout
 # viceversa, y un import arriba haría un ciclo que depende de quién se cargue primero.
 
 HEURISTIC_INFO = {
+    "best": ("La mejor", "Calcula todas las demás y se queda con la más corta."),
     "s_shape": ("Forma de S", "Recorre enteros los pasillos con productos, en zigzag."),
     "return": ("Retorno", "Entra en cada pasillo por delante y sale por el mismo sitio."),
     "midpoint": ("Punto medio", "Ataca cada pasillo desde delante o detrás hasta la mitad."),
@@ -205,7 +206,8 @@ def compare(session: Session, order_id: int) -> dict[str, Any]:
     results = [
         {
             "heuristic": key,
-            "name": HEURISTIC_INFO[key][0],
+            "name": HEURISTIC_INFO[key][0]
+            + (f" ({HEURISTIC_INFO[route.heuristic][0]})" if key == "best" else ""),
             "distance": round(route.distance, 3),
             "improvement_pct": _improvement(baseline, route.distance),
         }
@@ -228,19 +230,8 @@ def _check_heuristic(heuristic: str | None) -> str:
     return key
 
 
-def _save_route(
-    session: Session,
-    order: Order,
-    user_id: int,
-    heuristic: str,
-    assigned_user_id: int | None,
-    replaces_route_id: int | None = None,
-) -> int:
-    plan = _plan(session, order)
-    if not plan.picks:
-        raise DomainError("SIN_STOCK", "No hay stock de ningún producto del pedido.")
-    route = routing.compute_route(plan.layout, plan.picks, heuristic)
-    baseline = routing.compute_baseline(plan.layout, plan.picks).distance
+def _items(order: Order, plan: _Plan) -> dict[int, list[dict[str, Any]]]:
+    """location_id -> lo que se recoge allí."""
     product_of_line = {ln.id: ln.product_id for ln in order.lines}
     items: dict[int, list[dict[str, Any]]] = {}
     for a in plan.allocations:
@@ -255,10 +246,87 @@ def _save_route(
                 "quantity": a.quantity,
             }
         )
+    return items
+
+
+def _split_at_stops(
+    waypoints: list[tuple[float, float]], stops: list[tuple[float, float]]
+) -> list[int]:
+    """Añade al trazado un punto en cada parada y devuelve su índice, en orden de visita."""
+    indices: list[int] = []
+    i = 0
+    for x, y in stops:
+        while waypoints[i] != (x, y):
+            (ax, ay), (bx, by) = waypoints[i], waypoints[i + 1]
+            if ax == x == bx and min(ay, by) < y < max(ay, by):
+                waypoints.insert(i + 1, (x, y))
+            i += 1
+        indices.append(i)
+    return indices
+
+
+def preview(session: Session, order_id: int, heuristic: str | None = None) -> dict[str, Any]:
+    """Ruta de un pedido sin guardar nada (simulador)."""
+    order = _get_order(session, order_id)
+    key = _check_heuristic(heuristic)
+    plan = _plan(session, order)
+    if not plan.picks:
+        raise DomainError("SIN_STOCK", "No hay stock de ningún producto del pedido.")
+    route = routing.compute_route(plan.layout, plan.picks, key)
+    baseline = routing.compute_baseline(plan.layout, plan.picks).distance
+    picks = {p.location_id: p for p in plan.picks}
+    waypoints = [(w.x, w.y) for w in route.waypoints]
+    indices = _split_at_stops(
+        waypoints,
+        [(plan.layout.aisle_x(picks[i].aisle), picks[i].y) for i in route.visit_order],
+    )
+    items = _items(order, plan)
+    return {
+        "order_id": order.id,
+        "reference": order.reference,
+        "heuristic": key,
+        "winner": route.heuristic,
+        "winner_name": HEURISTIC_INFO[route.heuristic][0],
+        "distance": round(route.distance, 3),
+        "baseline_distance": round(baseline, 3),
+        "improvement_pct": _improvement(baseline, route.distance),
+        "waypoints": [{"x": round(x, 3), "y": round(y, 3)} for x, y in waypoints],
+        "stops": [
+            {
+                "seq": seq,
+                "location_code": plan.locations[location_id].code,
+                "aisle": plan.locations[location_id].aisle,
+                "position": plan.locations[location_id].position,
+                "side": plan.locations[location_id].side,
+                "items": items[location_id],
+                "waypoint_index": index,
+            }
+            for seq, (location_id, index) in enumerate(
+                zip(route.visit_order, indices, strict=True), start=1
+            )
+        ],
+        "shortages": _shortages_json(order, plan),
+    }
+
+
+def _save_route(
+    session: Session,
+    order: Order,
+    user_id: int,
+    heuristic: str,
+    assigned_user_id: int | None,
+    replaces_route_id: int | None = None,
+) -> int:
+    plan = _plan(session, order)
+    if not plan.picks:
+        raise DomainError("SIN_STOCK", "No hay stock de ningún producto del pedido.")
+    route = routing.compute_route(plan.layout, plan.picks, heuristic)
+    baseline = routing.compute_baseline(plan.layout, plan.picks).distance
+    items = _items(order, plan)
     row = PickingRoute(
         order_id=order.id,
         layout_id=plan.layout_id,
-        heuristic=heuristic,
+        heuristic=route.heuristic,  # con «la mejor», la que ha ganado
         status=RouteStatus.GENERADA,
         distance=round(route.distance, 3),
         baseline_distance=round(baseline, 3),

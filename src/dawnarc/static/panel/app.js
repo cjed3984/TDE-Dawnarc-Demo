@@ -17,6 +17,7 @@ const TITLES = [
   [/^#\/routes\//, "Ruta de picking", "warehouse.view"],
   [/^#\/m$/, "Tus rutas", "routes.confirm_stop"],
   [/^#\/m\//, "Ruta en curso", "warehouse.view"],
+  [/^#\/simulator(\/|$)/, "Simulador", "warehouse.view"],
   [/^#\/design$/, "Componentes"],
 ];
 const VISIT_KEY = "dawnarc.visitNoteSeen";

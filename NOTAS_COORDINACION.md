@@ -58,6 +58,7 @@ Decisiones, cambios de contrato y estado de cada trabajo. Cada agente escribe **
 - **04 picking guiado listo para revisar** (sin push). `#/m/:id` con plano, parada actual resaltada y escaneo simulado; «Mis rutas» (activas primero; STAFF ve las activas de todos); `can()` en las vistas; productos, ubicaciones y movimientos piden `stock.view`.
   - ⚠️ **Senior, falta una línea en `auth.py` (fuera de mi encargo):** `"routes.view_all": WATCHERS`. Sin ella el Visitante recibe 403 en `#/routes/:id` y `#/m/:id` y ve «Mis rutas» vacía. Solo da lectura: confirmar, generar y anular tienen su propia acción. Las capturas de Visitante están hechas con ese cambio simulado en memoria.
   - Con el Visitante quedan los enlaces «Abrir en el móvil», «Ver pedido» y «Ver ruta» (navegación, no acciones).
+- **07 simulador listo para revisar** (preparado con `git add`, sin commit). `#/simulator[/:id]`, heurística `best` («La mejor»; la ruta real guarda la ganadora), `POST /api/warehouse/orders/{id}/preview` y `GET /api/warehouse/simulator/orders` (nuevo: el mozo no puede leer `/api/orders`; a él no se le manda el nombre del cliente). La vista se importa en `main.js` (ya no en `index.html`). «Comparar» devuelve ahora 6 filas.
 
 ## Web
 

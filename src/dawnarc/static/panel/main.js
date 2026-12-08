@@ -8,6 +8,7 @@ const results = await Promise.allSettled([
   import("./views/stock.js"),
   import("./views/route.js"),
   import("./views/mobile.js"),
+  import("./views/simulator.js"),
 ]);
 for (const r of results.filter((r) => r.status === "rejected")) {
   console.error(r.reason);
