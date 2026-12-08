@@ -168,6 +168,7 @@ def test_visitor_account_is_read_only_and_cannot_pick_another_user(
     assert "orders.review" not in users[0]["permissions"]
     assert client.get("/api/orders", headers=visit).status_code == 200
     assert client.get("/api/dashboard", headers=visit).status_code == 200
+    assert client.get("/api/warehouse/routes/1", headers=visit).status_code == 200
     body = {"customer_id": 1, "lines": [{"product_id": 1, "quantity": 1}]}
     assert client.post("/api/orders", json=body, headers=visit).status_code == 403
     move = {"product_id": 1, "location_id": 1, "quantity": 5, "reason": "ENTRADA"}

@@ -32,7 +32,7 @@ ACTIONS: dict[str, frozenset[Role]] = {
     "stock.view": WATCHERS,
     "routes.generate": STAFF,  # generar, recalcular y anular
     "routes.compare": STAFF,
-    "routes.view_all": STAFF,  # el mozo solo ve las suyas (lo comprueba el servicio)
+    "routes.view_all": WATCHERS,  # el mozo solo ve las suyas (lo comprueba el servicio)
     "routes.confirm_stop": frozenset({Role.ENCARGADO, Role.MOZO}),  # mozo: solo las asignadas
     "stock.adjust": frozenset({Role.GERENTE, Role.GESTOR_ALMACEN}),
 }
