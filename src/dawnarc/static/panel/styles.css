@@ -67,6 +67,7 @@ button, input, select, textarea { font: inherit; }
 .topbar-user .select { width: auto; max-width: 100%; }
 #theme-toggle[aria-pressed="true"] { border-color: var(--accent); background: var(--surface-2); }
 main { flex: 1; width: 100%; max-width: 1280px; margin: 0 auto; padding: 24px; }
+.visit-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 16px 0; }
 footer { padding: 24px 16px; color: var(--muted); font-size: 13px; text-align: center; }
 
 /* Móvil del operario (#/m): sin barra lateral, una columna */

@@ -57,6 +57,9 @@ Decisiones, cambios de contrato y estado de cada trabajo. Cada agente escribe **
 
 ## Web
 
+- **Senior: 05 menú por rol y modo visita listo para revisar** (sin push). Probado en Firefox como Antonio, Luis, usuario 7 y cuenta de visita (cabecera `X-Panel-Account` simulada); `make test` en verde.
+- DECISIÓN: `#/m/:id` y `#/routes/:id` piden `warehouse.view` (no `routes.confirm_stop`), para que «Abrir en el móvil» siga sirviendo a quien no confirma paradas; la API sigue mandando. El aviso de visita se muestra hasta pulsar «Entendido» (una vez por navegador).
+- Sin comprobar: Chrome, móvil real, modo oscuro del aviso y la cuenta de visita detrás de Caddy.
 - **Senior: pulido visual listo para revisar** (sin push). Revisado a 360, 768 y 1440 px en claro y oscuro. Cambios en `styles.css` (tablero entero a 1440; a 360, `summary` de 48 px, tablas más compactas con sombra si quedan columnas por deslizar) y en `app.js` (rol «Mozo», para que quepa en el selector).
 - Para Almacén: a 360 px, `#/stock` no cabe entero («Mínimo», «Motivo» y «Usuario» quedan deslizando); si molesta, hay que quitar o apilar columnas en `views/stock.js`.
 - Para Pedidos: el historial repite el autor («Recibido por Hermes · hermes»).

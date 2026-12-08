@@ -15,18 +15,24 @@
     <aside class="sidebar">
       <a class="brand" href="#/"><img src="/static/img/dawnarc-simbolo.svg" width="46" height="22" alt=""> DawnArc</a>
       <nav aria-label="Principal">
-        <a href="#/">Resumen</a>
-        <a href="#/orders">Pedidos</a>
-        <a href="#/stock">Inventario</a>
+        <a href="#/" data-can="orders.view" hidden>Resumen</a>
+        <a href="#/orders" data-can="orders.view" hidden>Pedidos</a>
+        <a href="#/stock" data-can="stock.view" hidden>Inventario</a>
+        <a href="#/m" data-can="routes.confirm_stop" hidden>Mis rutas</a>
       </nav>
     </aside>
     <div class="shell-main">
       <header class="topbar">
-        <a class="topbar-home" href="#/"><img src="/static/img/dawnarc-simbolo.svg" width="46" height="22" alt="Ir al resumen"></a>
+        <a class="topbar-home" href="#/"><img src="/static/img/dawnarc-simbolo.svg" width="46" height="22" alt="Ir al inicio"></a>
         <p class="topbar-title" id="view-title"></p>
+        <span class="pill pill--blue" id="visit-badge" hidden>Modo visita · solo lectura</span>
         <label class="topbar-user"><span>Usuario</span> <select class="select" id="user-select"></select></label>
         <button type="button" class="btn btn--ghost" id="theme-toggle" aria-pressed="false">Modo oscuro</button>
       </header>
+      <div class="note visit-note" id="visit-note" hidden>
+        <p>Estás de visita: puedes ver los pedidos que llegan y cómo se preparan en el almacén, pero no cambiar nada.</p>
+        <button type="button" class="btn btn--ghost">Entendido</button>
+      </div>
       <main id="view" tabindex="-1"></main>
       <footer>DawnArc es una empresa ficticia · Proyecto académico TDE · UMA 2026 · Datos de demostración</footer>
     </div>
