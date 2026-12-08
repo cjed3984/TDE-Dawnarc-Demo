@@ -13,7 +13,6 @@ from sqlalchemy.orm import Session
 
 from dawnarc import models
 from dawnarc.auth import ACTIONS, require
-from dawnarc.config import settings
 from dawnarc.db import Base, make_engine
 from dawnarc.seed import AFTER_ROUTE, seed
 from tests.conftest import SEED_NOW, TEST_KEY
@@ -155,25 +154,3 @@ def test_seed_contents(seeded: Session) -> None:
         assert {m.reason for m in exits} == {models.MovementReason.SALIDA_PEDIDO}, order.reference
     assert faro.created_at.tzinfo is not None
     assert faro.created_at.astimezone(UTC) < datetime(2026, 12, 9, 10, 0, tzinfo=UTC)
-
-
-def test_visitor_account_is_read_only_and_cannot_pick_another_user(
-    client: TestClient, seeded: Session, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(settings, "visitor_account", "demo")
-    visit = {"X-Panel-Account": "demo", "X-User-Id": "1"}  # pide ser Antonio: no cuela
-    users = client.get("/api/users", headers=visit).json()
-    assert [(u["name"], u["role"]) for u in users] == [("Visitante", "VISITANTE")]
-    assert "orders.view" in users[0]["permissions"]
-    assert "orders.review" not in users[0]["permissions"]
-    assert client.get("/api/orders", headers=visit).status_code == 200
-    assert client.get("/api/dashboard", headers=visit).status_code == 200
-    assert client.get("/api/warehouse/routes/1", headers=visit).status_code == 200
-    body = {"customer_id": 1, "lines": [{"product_id": 1, "quantity": 1}]}
-    assert client.post("/api/orders", json=body, headers=visit).status_code == 403
-    move = {"product_id": 1, "location_id": 1, "quantity": 5, "reason": "ENTRADA"}
-    assert client.post("/api/warehouse/movements", json=move, headers=visit).status_code == 403
-    # La cuenta del equipo sigue eligiendo usuario.
-    team = {"X-Panel-Account": "equipo", "X-User-Id": "1"}
-    assert client.post("/api/orders", json=body, headers=team).status_code == 201
-    assert len(client.get("/api/users", headers=team).json()) == 7

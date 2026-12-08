@@ -325,8 +325,8 @@ Un pedido que llega por la integración entra como `PENDIENTE_REVISION` y pasa *
 
 ## 9. Seguridad (no negociable)
 
-- Panel y API del panel protegidos por **usuario y contraseña en Caddy** (`basic_auth`) con dos cuentas: la del **equipo** elige el usuario activo con el selector (cabecera `X-User-Id`) y la de **visita** (la de la clase) entra siempre como `VISITANTE`, solo lectura. Caddy escribe la cuenta en `X-Panel-Account` (el navegador no puede fijarla) y `auth.current_user` la respeta.
-- Rutas públicas: `/` (landing), `/static/*`, `/api/health`, `/api/public/config`.
+- Panel y API del panel protegidos por **inicio de sesión propio** (`/login`, `dawnarc/sessions.py`): contraseñas con hash `scrypt`, *cookie* firmada (`HttpOnly`, `Secure`, `SameSite=Strict`, 12 h) y 5 intentos fallidos por IP cada 10 min. Dos cuentas: la del **equipo** elige el usuario activo con el selector (cabecera `X-User-Id`) y la de **visita** (la de la clase) entra siempre como `VISITANTE`, solo lectura. Sin cuentas configuradas (desarrollo y pruebas) el panel queda abierto; compose las exige.
+- Rutas públicas: `/` (landing), `/login`, `/static/*`, `/api/health`, `/api/public/config`, `/api/login`, `/api/logout`.
 - `/api/integration/*`: solo con `X-API-Key` correcta (comparación con `hmac.compare_digest`); `401` si falta o no coincide. Caddy **no** la expone a internet: Hermes la usa por `127.0.0.1:8000`.
 - El contenedor publica `127.0.0.1:8000` (para Hermes en el host) y Caddy publica 80/443. Nada más.
 - Validación estricta con Pydantic en todas las entradas (longitudes máximas, cantidades 1–999, texto del mensaje ≤ 2000 caracteres).

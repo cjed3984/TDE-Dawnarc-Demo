@@ -4,17 +4,7 @@
 	# La API de Hermes no se expone a internet: Hermes entra por 127.0.0.1:8000.
 	respond /api/integration/* 404
 
-	@protected {
-		path /panel /panel/* /api/*
-		not path /api/health /api/public/* /api/integration/*
-	}
-	# Dos cuentas: la del equipo (elige usuario en el panel) y la de visita (solo lectura).
-	basic_auth @protected {
-		{$DAWNARC_PANEL_USER} {$DAWNARC_PANEL_HASH}
-		{$DAWNARC_VISITOR_USER} {$DAWNARC_VISITOR_HASH}
-	}
-	# Siempre se sobrescribe (vacía si no hay sesión): el navegador no puede hacerse pasar por otra cuenta.
-	request_header X-Panel-Account {http.auth.user.id}
+	# El inicio de sesión del panel lo hace la app (página /login y cookie firmada).
 
 	header {
 		Strict-Transport-Security "max-age=31536000"

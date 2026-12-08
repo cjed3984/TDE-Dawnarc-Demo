@@ -6,13 +6,14 @@ import hmac
 from collections.abc import Callable
 from typing import Annotated
 
-from fastapi import Depends, Header, HTTPException
+from fastapi import Depends, Header, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from dawnarc.config import settings
 from dawnarc.db import get_session
 from dawnarc.models import Role, User
+from dawnarc.sessions import is_visitor_account
 
 ALL = frozenset(Role)
 STAFF = frozenset({Role.GERENTE, Role.GESTOR_ALMACEN, Role.ENCARGADO})
@@ -38,17 +39,17 @@ ACTIONS: dict[str, frozenset[Role]] = {
 }
 
 
-def is_visitor(x_panel_account: str | None) -> bool:
-    """Caddy pone en X-Panel-Account la cuenta usada al entrar (el navegador no puede fijarla)."""
-    return settings.visitor_account is not None and x_panel_account == settings.visitor_account
+def is_visitor(request: Request) -> bool:
+    """¿Se entró con la cuenta de visita? (El middleware de sesiones la lee de la cookie.)"""
+    return is_visitor_account(getattr(request.state, "account", None))
 
 
 def current_user(
+    request: Request,
     session: Annotated[Session, Depends(get_session)],
     x_user_id: Annotated[str | None, Header()] = None,
-    x_panel_account: Annotated[str | None, Header()] = None,
 ) -> User:
-    if is_visitor(x_panel_account):  # la cuenta de visita no puede elegir otro usuario
+    if is_visitor(request):  # la cuenta de visita no puede elegir otro usuario
         visitor = session.scalar(select(User).where(User.role == Role.VISITANTE).limit(1))
         if visitor is None:
             raise HTTPException(401, "No existe el usuario de visita.")

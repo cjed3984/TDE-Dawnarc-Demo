@@ -106,12 +106,14 @@ cd /srv/dawnarc
 sudo install -d -o dawnarc -g dawnarc -m 700 data
 sudo install -d -o dawnarc-caddy -g dawnarc-caddy -m 700 caddy caddy/data caddy/config
 sudo install -m 600 .env.example .env
-openssl rand -hex 32                                                           # → DAWNARC_INTEGRATION_KEY
-sudo docker run --rm caddy:2 caddy hash-password --plaintext 'CONTRASEÑA_DEL_PANEL'   # → DAWNARC_PANEL_HASH
+openssl rand -hex 32                                         # → DAWNARC_INTEGRATION_KEY
+openssl rand -hex 32                                         # → DAWNARC_SESSION_SECRET
+printf '%s\n' 'CONTRASEÑA_EQUIPO' | python3 scripts/hash_password.py   # → DAWNARC_PANEL_HASH
+printf '%s\n' 'CONTRASEÑA_VISITA' | python3 scripts/hash_password.py   # → DAWNARC_VISITOR_HASH
 sudo nano .env
 ```
 
-En `.env`: `DAWNARC_DOMAIN` (sin dominio: `IP.sslip.io`, p. ej. `62.83.175.55.sslip.io`), `DAWNARC_PANEL_USER`, `DAWNARC_PANEL_HASH` (cada `$` como `$$`), `DAWNARC_INTEGRATION_KEY`, `DAWNARC_WHATSAPP_NUMBER`, `DAWNARC_UID=901` y `CADDY_UID=902`.
+En `.env`: `DAWNARC_DOMAIN` (sin dominio: `IP.sslip.io`, p. ej. `62.83.175.55.sslip.io`), las dos cuentas del panel (`DAWNARC_PANEL_USER`/`_HASH` para el equipo y `DAWNARC_VISITOR_USER`/`_HASH` para la visita, que entra en solo lectura), `DAWNARC_SESSION_SECRET`, `DAWNARC_INTEGRATION_KEY`, `DAWNARC_WHATSAPP_NUMBER`, `DAWNARC_UID=901` y `CADDY_UID=902`. Después, para cambiar usuario o contraseña: `sudo scripts/cambiar_acceso.sh equipo|visita`.
 
 ### 3.3 Arrancar y comprobar
 
@@ -135,8 +137,7 @@ Desde **tu portátil** (lo que ve internet), con `DOMINIO` el de `.env`:
 | Comando | Esperado |
 |---|---|
 | `curl -s -o /dev/null -w '%{http_code}\n' https://DOMINIO/` | `200` (landing) |
-| `curl -s -o /dev/null -w '%{http_code}\n' https://DOMINIO/panel/` | `401` (pide contraseña) |
-| `curl -s -o /dev/null -w '%{http_code}\n' -u demo:CONTRASEÑA https://DOMINIO/panel/` | `200` |
+| `curl -s -o /dev/null -w '%{http_code}\n' https://DOMINIO/panel/` | `303` (a la página `/login`) |
 | `curl -s -o /dev/null -w '%{http_code}\n' https://DOMINIO/api/users` | `401` |
 | `curl -s -o /dev/null -w '%{http_code}\n' https://DOMINIO/api/integration/catalog` | `404` (Hermes no se expone) |
 | `curl -s -o /dev/null -w '%{http_code}\n' http://DOMINIO/` | `308` (redirige a HTTPS) |

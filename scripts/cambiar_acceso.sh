@@ -19,13 +19,11 @@ IFS= read -rsp "Repítela: " again; echo
 [[ $pass == "$again" ]] || { echo "No coinciden; no he cambiado nada." >&2; exit 1; }
 (( ${#pass} >= 8 )) || { echo "Demasiado corta; no he cambiado nada." >&2; exit 1; }
 # Por la entrada estándar: la contraseña no aparece en la lista de procesos.
-hash=$(printf '%s\n' "$pass" | docker run --rm -i caddy:2 caddy hash-password)
-[[ $hash == \$2a\$* ]] || { echo "No he podido calcular el hash; no he cambiado nada." >&2; exit 1; }
-hash=${hash//\$/\$\$}  # docker compose interpreta $ en .env
+hash=$(printf '%s\n' "$pass" | python3 scripts/hash_password.py)
+[[ $hash == scrypt:* ]] || { echo "No he podido calcular el hash; no he cambiado nada." >&2; exit 1; }
 for kv in "${prefix}_USER=$user" "${prefix}_HASH=$hash"; do
   key=${kv%%=*}
   if grep -q "^$key=" .env; then sed -i "s|^$key=.*|$kv|" .env; else echo "$kv" >> .env; fi
 done
-rm -f /root/dawnarc-panel.txt  # la contraseña generada al desplegar ya no vale
 docker compose up -d
-echo "Hecho: la cuenta «$1» es ahora «$user» con tu contraseña nueva."
+echo "Hecho: la cuenta «$1» es ahora «$user» con tu contraseña nueva (las sesiones abiertas de esa cuenta caducan)."

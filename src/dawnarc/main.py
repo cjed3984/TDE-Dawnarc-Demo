@@ -7,13 +7,13 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, Header
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from dawnarc import models
+from dawnarc import models, sessions
 from dawnarc.auth import ACTIONS, is_visitor, require_integration_key
 from dawnarc.config import settings
 from dawnarc.dashboard.router import router as dashboard_router
@@ -46,6 +46,8 @@ def create_app(*, use_lifespan: bool = True) -> FastAPI:
         openapi_url="/api/openapi.json",
     )
     install_error_handlers(app)
+    app.middleware("http")(sessions.session_gate)
+    app.include_router(sessions.router)
 
     app.include_router(orders_router)
     app.include_router(dashboard_router)
@@ -62,11 +64,11 @@ def create_app(*, use_lifespan: bool = True) -> FastAPI:
 
     @app.get("/api/users", tags=["núcleo"])
     def users(
+        request: Request,
         session: Annotated[Session, Depends(get_session)],
-        x_panel_account: Annotated[str | None, Header()] = None,
     ) -> list[dict[str, object]]:
         query = select(models.User).order_by(models.User.id)
-        if is_visitor(x_panel_account):
+        if is_visitor(request):
             query = query.where(models.User.role == Role.VISITANTE)
         return [
             {"id": u.id, "name": u.name, "role": u.role,
@@ -80,6 +82,13 @@ def create_app(*, use_lifespan: bool = True) -> FastAPI:
         if index.exists():
             return FileResponse(index)
         return HTMLResponse('<h1>DawnArc</h1><p><a href="/panel/">Abrir el panel</a></p>')
+
+    @app.get("/login", include_in_schema=False)
+    def login_page() -> Response:
+        index = STATIC / "login" / "index.html"
+        if index.exists():
+            return FileResponse(index)
+        return HTMLResponse("<h1>DawnArc</h1><p>Página de inicio de sesión en preparación.</p>")
 
     @app.get("/panel", include_in_schema=False)
     def panel_redirect() -> RedirectResponse:

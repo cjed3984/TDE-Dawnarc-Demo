@@ -46,6 +46,9 @@ def seeded(session: Session) -> Session:
 def client(engine: Engine, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     """Cliente HTTP con la BD de la prueba. Añade `seeded` a la prueba si necesitas datos."""
     monkeypatch.setattr(settings, "integration_key", TEST_KEY)
+    # Sin cuentas: el panel queda abierto (las pruebas de inicio de sesión las configuran).
+    for name in ("panel_hash", "visitor_hash"):
+        monkeypatch.setattr(settings, name, "")
     factory = sessionmaker(bind=engine, expire_on_commit=False)
 
     def _session() -> Iterator[Session]:

@@ -32,6 +32,10 @@ class Settings:
     seed: int
     default_heuristic: str
     visitor_account: str | None = None
+    visitor_hash: str = ""
+    panel_user: str | None = None
+    panel_hash: str = ""
+    session_secret: str = ""
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -44,6 +48,10 @@ class Settings:
             seed=int(env.get("DAWNARC_SEED", "42")),
             default_heuristic=env.get("DAWNARC_DEFAULT_HEURISTIC", "combined"),
             visitor_account=env.get("DAWNARC_VISITOR_USER") or None,
+            visitor_hash=env.get("DAWNARC_VISITOR_HASH", ""),
+            panel_user=env.get("DAWNARC_PANEL_USER") or None,
+            panel_hash=env.get("DAWNARC_PANEL_HASH", ""),
+            session_secret=env.get("DAWNARC_SESSION_SECRET", ""),
         )
 
 

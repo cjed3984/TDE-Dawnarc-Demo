@@ -1,4 +1,4 @@
-// #/simulator[/:orderId]: calcula la ruta de un pedido y la recorre tramo a tramo. No guarda nada.
+// #/picking[/:orderId]: calcula la ruta de un pedido y la recorre tramo a tramo. No guarda nada.
 import { api } from "../api.js";
 import { registerView } from "../app.js";
 import { createMap } from "../map.js";
@@ -18,7 +18,7 @@ function view(container, { orderId }) {
   let request = 0;
 
   const order = el("select", { class: "select", id: "sim-order", onchange: () => {
-    history.replaceState(null, "", `#/simulator/${order.value}`); // sin repintar la vista ni perder el foco
+    history.replaceState(null, "", `#/picking/${order.value}`); // sin repintar la vista ni perder el foco
     calculate();
   } });
   const heuristic = el("select", { class: "select", id: "sim-heuristic", onchange: () => calculate() });
@@ -26,7 +26,7 @@ function view(container, { orderId }) {
   const button = (label, to, cls = "btn--ghost") =>
     el("button", { class: `btn btn--lg ${cls}`, type: "button", disabled: true, onclick: () => go(to()) }, label);
   const start = button("Empezar ruta", () => 1, "btn--primary");
-  const previous = button("Anterior", () => step - 1);
+  // Sin «Anterior»: como el mozo real, solo se avanza (el escaneo confirma cada parada).
   const next = button("Siguiente", () => step + 1);
   const reset = button("Reiniciar", () => 0);
   const status = el("p", { class: "note", "aria-live": "polite" }, "Cargando…");
@@ -34,11 +34,11 @@ function view(container, { orderId }) {
 
   container.append(el("div", { class: "page" },
     el("div", { class: "page-header" },
-      el("div", {}, el("div", { class: "kicker" }, "Almacén · No guarda nada"), el("h1", { class: "page-title" }, "Simulador de picking"))),
+      el("div", {}, el("div", { class: "kicker" }, "Almacén · Simulación, no guarda nada"), el("h1", { class: "page-title" }, "Picking guiado"))),
     el("div", { class: "card stack" },
       el("div", { class: "grid-2" }, field("Pedido", order), field("Heurística", heuristic)),
       description,
-      el("div", { class: "row" }, start, previous, next, reset),
+      el("div", { class: "row" }, start, next, reset),
       status),
     result));
 
@@ -57,7 +57,6 @@ function view(container, { orderId }) {
     const from = step > 1 ? stops[step - 2].waypoint_index : 0;
     const to = stop ? stop.waypoint_index : waypoints.length - 1;
     start.disabled = step !== 0;
-    previous.disabled = step <= 1;
     next.disabled = step === 0 || step === legs;
     reset.disabled = step === 0;
 
@@ -97,7 +96,7 @@ function view(container, { orderId }) {
   async function calculate() {
     const mine = ++request;
     description.textContent = heuristics.find((h) => h.key === heuristic.value)?.description ?? "";
-    for (const b of [start, previous, next, reset]) b.disabled = true;
+    for (const b of [start, next, reset]) b.disabled = true;
     status.textContent = "Calculando…";
     result.replaceChildren();
     try {
@@ -128,11 +127,11 @@ function view(container, { orderId }) {
       heuristic.value = "best";
       calculate();
     } catch {
-      if (alive) status.textContent = "No se pudo cargar el simulador.";
+      if (alive) status.textContent = "No se pudo cargar el picking guiado.";
     }
   })();
   return () => { alive = false; };
 }
 
-registerView("#/simulator", view);
-registerView("#/simulator/:orderId", view);
+registerView("#/picking", view);
+registerView("#/picking/:orderId", view);
