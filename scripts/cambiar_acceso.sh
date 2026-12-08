@@ -5,10 +5,10 @@ cd "$(dirname "$0")/.."
 [[ $EUID -eq 0 ]] || { echo "Ejecútalo con sudo." >&2; exit 1; }
 read -rp "Usuario nuevo: " user
 [[ $user =~ ^[A-Za-z0-9._-]{1,32}$ ]] || { echo "Usuario no válido: letras, números, . _ - (máx. 32)." >&2; exit 1; }
-IFS= read -rsp "Contraseña nueva (mínimo 12 caracteres): " pass; echo
+IFS= read -rsp "Contraseña nueva (mínimo 8 caracteres): " pass; echo
 IFS= read -rsp "Repítela: " again; echo
 [[ $pass == "$again" ]] || { echo "No coinciden; no he cambiado nada." >&2; exit 1; }
-(( ${#pass} >= 12 )) || { echo "Demasiado corta; no he cambiado nada." >&2; exit 1; }
+(( ${#pass} >= 8 )) || { echo "Demasiado corta; no he cambiado nada." >&2; exit 1; }
 # Por la entrada estándar: la contraseña no aparece en la lista de procesos.
 hash=$(printf '%s\n' "$pass" | docker run --rm -i caddy:2 caddy hash-password)
 [[ $hash == \$2a\$* ]] || { echo "No he podido calcular el hash; no he cambiado nada." >&2; exit 1; }
