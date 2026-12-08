@@ -83,6 +83,8 @@ def assert_blocked(client: TestClient, user: str) -> None:
 def test_lifecycle_unknown_pending_rejected(client: TestClient, seeded: Session) -> None:
     body = me(client, "111")
     assert body["status"] == "SIN_ALTA" and body["customer"] is None and body["profile"] is None
+    for field in ("Negocio:", "CIF:", "Dirección de entrega:", "Ciudad:", "Teléfono"):
+        assert field in body["message_for_customer"]  # la plantilla para responder en un mensaje
     assert_blocked(client, "111")
 
     res = register(client, "111")
@@ -196,3 +198,28 @@ def test_who_can_see_and_review(client: TestClient, seeded: Session) -> None:
         assert res.status_code == 403
         res = client.post(f"{url}/reject", json={"reason": "no"}, headers=headers)
         assert res.status_code == 403
+
+
+def test_review_queues_a_notification_for_the_plugin(client: TestClient, seeded: Session) -> None:
+    key = {"X-API-Key": TEST_KEY}
+    assert client.get(f"{URL}/notifications").status_code == 401
+    verify(client, "4040", 1)
+    assert register(client, "5050", phone="34600000056").status_code == 201
+    rejected = client.post(
+        f"/api/registrations/{pending_id(client, '5050')}/reject",
+        json={"reason": "el CIF no coincide"},
+        headers=ANTONIO,
+    )
+    assert rejected.status_code == 200
+    pending = client.get(f"{URL}/notifications", headers=key).json()
+    assert [n["telegram_user_id"] for n in pending] == ["4040", "5050"]
+    assert "aprobada" in pending[0]["text"] and "el CIF no coincide" in pending[1]["text"]
+    for _ in range(2):  # idempotente
+        assert (
+            client.post(f"{URL}/notifications/{pending[0]['id']}/ack", headers=key).status_code
+            == 204
+        )
+    assert [n["id"] for n in client.get(f"{URL}/notifications", headers=key).json()] == [
+        pending[1]["id"]
+    ]
+    assert client.post(f"{URL}/notifications/999/ack", headers=key).status_code == 404

@@ -11,7 +11,9 @@ Solo biblioteca estándar.
 
 from __future__ import annotations
 
+import asyncio
 import json
+import logging
 import os
 import urllib.error
 import urllib.parse
@@ -23,6 +25,8 @@ from gateway.session_context import get_session_env
 
 API_URL = os.environ.get("DAWNARC_API_URL", "http://127.0.0.1:8000/api/integration").rstrip("/")
 TIMEOUT = 10
+POLL_SECONDS = 15  # cada cuánto se envían los avisos pendientes (alta aprobada o rechazada)
+log = logging.getLogger(__name__)
 
 # Qué significa cada fallo y qué debe hacer el modelo. Se devuelve con el error.
 FAILURES = {
@@ -80,15 +84,19 @@ def _send(method: str, path: str, body: Any, headers: dict[str, str]) -> tuple[i
             return error.code, None
 
 
+def _secret(name: str) -> str:
+    # La pasarela atiende varios perfiles en un proceso: los secretos del perfil no están en
+    # os.environ, sino en su ámbito (get_secret falla cerrado si no hay ámbito).
+    try:
+        return get_secret(name) or ""
+    except Exception:
+        return ""
+
+
 def _call(method: str, path: str, body: Any = None, *, identified: bool = True) -> str:
     try:
         headers = {"Content-Type": "application/json", "Accept": "application/json"}
-        # La pasarela atiende varios perfiles en un proceso: la clave del perfil no está en
-        # os.environ, sino en su ámbito de secretos (get_secret falla cerrado si no hay ámbito).
-        try:
-            key = get_secret("DAWNARC_INTEGRATION_KEY") or ""
-        except Exception:
-            key = ""
+        key = _secret("DAWNARC_INTEGRATION_KEY")
         if not key:
             raise _Refused("CONFIGURACION")
         headers["X-API-Key"] = key
@@ -158,8 +166,9 @@ TOOLS: dict[str, tuple[Any, str, dict[str, Any], list[str]]] = {
         my_account,
         "Dice quién es para DawnArc la persona que te escribe: SIN_ALTA, PENDIENTE, RECHAZADA o "
         "VERIFICADO, con su cliente, sus productos habituales y cada cuánto pide. Llámala al empezar "
-        "cada conversación y antes de aceptar un pedido. Nunca le preguntes al cliente su ID: el "
-        "sistema ya sabe quién es.",
+        "cada conversación y antes de aceptar un pedido. Con SIN_ALTA o RECHAZADA, envía "
+        "message_for_customer tal cual: lleva la plantilla del alta que el cliente rellena en un solo "
+        "mensaje. Nunca le preguntes al cliente su ID: el sistema ya sabe quién es.",
         {},
         [],
     ),
@@ -228,6 +237,59 @@ TOOLS: dict[str, tuple[Any, str, dict[str, Any], list[str]]] = {
 }
 
 
+# --- Avisos (contrato_hermes.md §7.7): la app no tiene salida a internet, así que el plugin
+# recoge los avisos pendientes y los manda él por la API de Telegram, sin pasar por el modelo. ---
+
+
+def _telegram_send(token: str, chat_id: str, text: str) -> bool:
+    """True si el aviso ya no hay que reintentarlo (enviado, o rechazado para siempre)."""
+    data = json.dumps({"chat_id": chat_id, "text": text}).encode()
+    request = urllib.request.Request(
+        f"https://api.telegram.org/bot{token}/sendMessage",
+        data=data,
+        method="POST",
+        headers={"Content-Type": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
+            return response.status == 200
+    except urllib.error.HTTPError as error:
+        # 400/403: chat inexistente o el usuario bloqueó el bot; reintentar no lo arregla.
+        log.warning("dawnarc: Telegram rechazó un aviso (HTTP %s)", error.code)
+        return error.code in (400, 403)
+    except OSError:
+        return False  # sin red: se reintenta en la siguiente vuelta
+
+
+def deliver_pending() -> int:
+    """Envía los avisos pendientes y los marca como enviados. Devuelve cuántos se enviaron."""
+    key, token = _secret("DAWNARC_INTEGRATION_KEY"), _secret("TELEGRAM_BOT_TOKEN")
+    if not key or not token:
+        log.warning("dawnarc: sin clave de la demo o token del bot en el perfil; no envío avisos")
+        return 0
+    headers = {"X-API-Key": key, "Accept": "application/json"}
+    status, pending = _send("GET", "/telegram/notifications", None, headers)
+    if status != 200 or not isinstance(pending, list):
+        return 0
+    sent = 0
+    for item in pending:
+        if _telegram_send(token, str(item["telegram_user_id"]), str(item["text"])):
+            _send("POST", f"/telegram/notifications/{int(item['id'])}/ack", None, headers)
+            sent += 1
+    return sent
+
+
+async def _poll_notifications() -> None:
+    while True:
+        try:
+            await asyncio.to_thread(
+                deliver_pending
+            )  # copia el contexto: ámbito de secretos incluido
+        except Exception as error:  # nunca tumbar la pasarela; sin detalles (la URL lleva el token)
+            log.warning("dawnarc: fallo al enviar avisos (%s)", type(error).__name__)
+        await asyncio.sleep(POLL_SECONDS)
+
+
 def register(ctx: Any) -> None:
     for name, (handler, description, properties, required) in TOOLS.items():
         schema = {
@@ -249,3 +311,10 @@ def register(ctx: Any) -> None:
             description=description,
             default_platforms=("telegram",),
         )
+    poller = _poll_notifications()
+    try:
+        ctx.spawn_task(poller, name="dawnarc:avisos")
+    except (
+        RuntimeError
+    ):  # sin bucle asyncio (CLI, plugins doctor): los avisos los envía la pasarela
+        poller.close()

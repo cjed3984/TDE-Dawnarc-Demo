@@ -337,7 +337,7 @@ Un pedido que llega por la integración entra como `PENDIENTE_REVISION` y pasa *
 
 ## 10. Fuera de alcance
 
-Reparto con mapas o GPS, integración con ERP o SAP, facturación, usuarios reales con contraseñas propias, multiempresa, notificaciones activas a WhatsApp desde este sistema, IoT, batch picking, el propio agente de WhatsApp (es Hermes), aprendizaje automático y cualquier optimización exacta en las rutas.
+Reparto con mapas o GPS, integración con ERP o SAP, facturación, usuarios reales con contraseñas propias, multiempresa, notificaciones activas a WhatsApp desde este sistema (salvo el aviso de alta aprobada o rechazada por Telegram, D-27), IoT, batch picking, el propio agente de WhatsApp (es Hermes), aprendizaje automático y cualquier optimización exacta en las rutas.
 
 ---
 

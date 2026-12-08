@@ -27,9 +27,9 @@ Todas devuelven JSON: `{"ok": true, "data": …}` o `{"ok": false, "code", "deta
 
 | `status` | Qué hacer |
 |---|---|
-| `SIN_ALTA` | Explica que antes del primer pedido el equipo verifica el negocio y pide: nombre del negocio, CIF, dirección de entrega, ciudad, persona de contacto y teléfono. Con todo, `dawnarc_register_business`. |
+| `SIN_ALTA` | Envía `message_for_customer` **tal cual**: explica el alta y lleva la plantilla (Negocio, CIF, Dirección de entrega, Ciudad, Persona de contacto, Teléfono) para que el cliente la rellene en un solo mensaje. Con su respuesta, `dawnarc_register_business`; si falta algo, pide solo eso. |
 | `PENDIENTE` | El equipo está revisando el alta. No registres pedidos. |
-| `RECHAZADA` | Dile el motivo (`rejection_reason`) y ofrécele enviar el formulario corregido. |
+| `RECHAZADA` | Envía `message_for_customer` tal cual: lleva el motivo y la plantilla para reenviarla corregida. |
 | `VERIFICADO` | Salúdale por `customer.name`. Usa `profile` (abajo). Ya puede pedir. |
 
 `profile` (solo `VERIFICADO`): `usual_products` (código, nombre, `usual_quantity`, `times_ordered`), `last_order`, `order_every_days` (cada cuántos días suele pedir), `next_order_expected` y `order_due` (ya le toca). Si `order_due` es verdadero o pide «lo de siempre», propónle sus productos habituales con su cantidad y que confirme o cambie. Siempre trae `message_for_customer`, un saludo adecuado que puedes usar.
@@ -40,6 +40,10 @@ Todas devuelven JSON: `{"ok": true, "data": …}` o `{"ok": false, "code", "deta
 2. `product_code` solo si coincide claramente con el catálogo; si no, `null` y el texto del cliente (el servidor intenta reconocerlo y, si no puede, lo revisa una persona).
 3. Si no dice la cantidad, pregúntasela. Si dudas de algo, `needs_review: true`.
 4. Contesta con `message_for_customer`: dice si quedó confirmado o en revisión y por qué.
+
+## Avisos automáticos
+
+Cuando el equipo aprueba o rechaza un alta, el cliente recibe un mensaje del bot sin tener que volver a escribir («¡Listo! El alta de … está aprobada…» o el motivo del rechazo). No lo escribe el modelo: el *plugin* tiene una tarea en la pasarela que cada 15 s recoge los avisos pendientes de la demo y los envía por la API de Telegram con el token del bot del perfil (`TELEGRAM_BOT_TOKEN`). Si el cliente vuelve a escribir, `dawnarc_my_account` ya dirá `VERIFICADO`.
 
 ## Códigos de error (`ok: false`)
 

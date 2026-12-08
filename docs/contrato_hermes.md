@@ -192,6 +192,13 @@ Como §4 y §4.1, pero solo con los pedidos del cliente asociado (un pedido de o
 - `POST /api/registrations/{id}/reject` con `{"reason": "…"}` (1–300; se le enseña al cliente).
 - Solo se revisa un alta `PENDIENTE`; si no → `409 ALTA_YA_REVISADA`. Se guardan `reviewed_by` (nombre del usuario) y `reviewed_at`.
 
+### 7.7 Avisos para el cliente (D-27)
+
+Al aprobar o rechazar un alta, la app guarda un aviso para esa cuenta de Telegram. La app no tiene salida a internet: los envía el *plugin* de Hermes, que cada 15 s los recoge y los manda por la API de Telegram con el token del bot del perfil (sin pasar por el modelo).
+
+- `GET /telegram/notifications` (solo `X-API-Key`): hasta 20 pendientes, el más antiguo primero: `[{"id": 1, "telegram_user_id": "123", "text": "¡Listo! …"}]`.
+- `POST /telegram/notifications/{id}/ack` → `204` (idempotente); id inexistente → `404`. El *plugin* lo llama solo si Telegram aceptó el mensaje (o lo rechazó para siempre, p. ej. el usuario bloqueó el bot).
+
 ### 7.6 Pruebas obligatorias
 
 - Sin `X-Telegram-User-Id` o con letras → `422`; sin clave → `401`.

@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from dawnarc.db import get_session, utcnow
 from dawnarc.errors import DomainError
-from dawnarc.models import Customer, Order, OrderStatus, Product
+from dawnarc.models import Customer, Order, OrderStatus, Product, TelegramNotification
 from dawnarc.orders import registrations, service
 from dawnarc.orders.profile import build_profile
 from dawnarc.orders.schemas import (
@@ -156,6 +156,18 @@ def last_orders(phone: PhoneQuery, session: Db, limit: Limit = 3) -> list[dict[s
 TelegramId = Annotated[str, Header(alias="X-Telegram-User-Id", pattern=r"^[0-9]{1,20}$")]
 
 
+# Plantilla del alta: el cliente la copia, la rellena y la devuelve en un solo mensaje.
+REGISTRATION_TEMPLATE = (
+    "Copia este mensaje, rellénalo y envíamelo:\n\n"
+    "Negocio: \n"
+    "CIF: \n"
+    "Dirección de entrega: \n"
+    "Ciudad: \n"
+    "Persona de contacto: \n"
+    "Teléfono (con prefijo, p. ej. 34600000000): "
+)
+
+
 def _me(session: Session, telegram_user_id: str) -> dict[str, Any]:
     status, registration = registrations.account(session, telegram_user_id)
     customer = registration.customer if status == "VERIFICADO" and registration else None
@@ -188,11 +200,14 @@ def _me(session: Session, telegram_user_id: str) -> dict[str, Any]:
     elif status == "PENDIENTE":
         message = "Tu alta la está revisando el equipo. En cuanto la apruebe podrás pedir."
     elif status == "RECHAZADA":
-        message = f"No hemos podido aprobar tu alta: {reason}. Puedes volver a enviarla."
+        message = (
+            f"No hemos podido aprobar tu alta: {reason}. Puedes volver a enviarla corregida.\n\n"
+            + REGISTRATION_TEMPLATE
+        )
     else:
         message = (
-            "¡Hola! Para hacer pedidos primero tengo que darte de alta. Dime el nombre del "
-            "negocio, el CIF, la dirección, la ciudad, una persona de contacto y un teléfono."
+            "¡Hola! Para hacer pedidos primero tengo que darte de alta; una persona del equipo "
+            "revisa los datos para que nadie pueda pedir en tu nombre. " + REGISTRATION_TEMPLATE
         )
     return {
         "status": status,
@@ -245,3 +260,27 @@ def telegram_orders(telegram_id: TelegramId, session: Db, limit: Limit = 3) -> l
 def telegram_order(reference: str, telegram_id: TelegramId, session: Db) -> dict[str, Any]:
     customer = registrations.verified_customer(session, telegram_id)
     return _one_order(session, reference, Customer.id == customer.id)
+
+
+# --- Avisos para Telegram (contrato_hermes.md §7.7): los envía el plugin de Hermes ---
+
+
+@router.get("/telegram/notifications")
+def telegram_notifications(session: Db) -> list[dict[str, Any]]:
+    pending = session.scalars(
+        select(TelegramNotification)
+        .where(TelegramNotification.sent_at.is_(None))
+        .order_by(TelegramNotification.id)
+        .limit(20)
+    )
+    return [{"id": n.id, "telegram_user_id": n.telegram_user_id, "text": n.text} for n in pending]
+
+
+@router.post("/telegram/notifications/{notification_id}/ack", status_code=204)
+def telegram_notification_sent(notification_id: int, session: Db) -> Response:
+    notification = session.get(TelegramNotification, notification_id)
+    if notification is None:
+        raise DomainError("NO_ENCONTRADO", "Ese aviso no existe.", 404)
+    notification.sent_at = notification.sent_at or utcnow()  # idempotente
+    session.commit()
+    return Response(status_code=204)

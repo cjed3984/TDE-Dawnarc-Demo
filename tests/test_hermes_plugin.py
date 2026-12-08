@@ -111,9 +111,51 @@ def test_api_errors_are_explained_to_the_model(
 
 def test_registers_five_tools_without_identity_parameters(plugin: Any) -> None:
     registered: list[dict[str, Any]] = []
-    plugin.register(types.SimpleNamespace(register_tool=lambda **kw: registered.append(kw)))
+    spawned: list[str] = []
+
+    def spawn_task(coro: Any, *, name: str) -> None:
+        spawned.append(name)
+        coro.close()
+
+    plugin.register(
+        types.SimpleNamespace(
+            register_tool=lambda **kw: registered.append(kw), spawn_task=spawn_task
+        )
+    )
+    assert spawned == ["dawnarc:avisos"]
     assert [r["name"] for r in registered] == list(plugin.TOOLS)
     for r in registered:
         params = r["schema"]["parameters"]["properties"]
         assert not {"telegram_user_id", "customer_phone", "api_key"} & set(params)
         assert r["toolset"] == "dawnarc" and r["default_platforms"] == ("telegram",)
+
+
+def test_delivers_pending_notifications_and_acks_only_what_was_sent(
+    plugin: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "token")
+    pending = [
+        {"id": 1, "telegram_user_id": "111", "text": "¡Listo!"},
+        {"id": 2, "telegram_user_id": "222", "text": "No hemos podido…"},
+    ]
+    calls: list[tuple[str, str]] = []
+
+    def fake_send(method: str, path: str, body: Any, headers: dict[str, str]):
+        calls.append((method, path))
+        assert headers["X-API-Key"] == "clave" and "X-Telegram-User-Id" not in headers
+        return (200, pending) if method == "GET" else (204, None)
+
+    sent_to: list[str] = []
+
+    def fake_telegram(token: str, chat_id: str, text: str) -> bool:
+        sent_to.append(chat_id)
+        return chat_id == "111"  # el segundo falla (sin red): se reintentará
+
+    monkeypatch.setattr(plugin, "_send", fake_send)
+    monkeypatch.setattr(plugin, "_telegram_send", fake_telegram)
+    assert plugin.deliver_pending() == 1
+    assert sent_to == ["111", "222"]
+    assert calls == [("GET", "/telegram/notifications"), ("POST", "/telegram/notifications/1/ack")]
+    monkeypatch.delenv("TELEGRAM_BOT_TOKEN")
+    calls.clear()
+    assert plugin.deliver_pending() == 0 and calls == []  # sin token, ni lo intenta

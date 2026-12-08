@@ -159,6 +159,18 @@ class Registration(Base):
     customer: Mapped[Customer | None] = relationship()
 
 
+class TelegramNotification(Base):
+    """Aviso para un cliente de Telegram (alta aprobada o rechazada). La app no tiene salida a
+    internet: lo envía el plugin de Hermes, que los recoge y los marca como enviados."""
+
+    __tablename__ = "telegram_notifications"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    telegram_user_id: Mapped[str] = mapped_column(String(20))
+    text: Mapped[str] = mapped_column(String(1000))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    sent_at: Mapped[datetime | None] = mapped_column(UTCDateTime, index=True)
+
+
 # --- Almacén ---
 
 

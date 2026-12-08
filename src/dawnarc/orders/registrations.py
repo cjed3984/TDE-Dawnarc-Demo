@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from dawnarc.db import utcnow
 from dawnarc.errors import DomainError
-from dawnarc.models import Customer, Registration, RegistrationStatus, User
+from dawnarc.models import Customer, Registration, RegistrationStatus, TelegramNotification, User
 from dawnarc.orders.schemas import RegistrationForm
 
 R = RegistrationStatus
@@ -83,10 +83,27 @@ def approve(
         customer = existing
     customer.verified = True  # lo ha comprobado una persona
     registration.customer = customer
+    _notify(
+        session,
+        registration,
+        f"¡Listo! El alta de {customer.name} en DawnArc está aprobada: ya puedes hacer pedidos "
+        "por aquí. Escríbeme lo que necesitas, por ejemplo «3 packs de agua y 2 cajas de cerveza "
+        "rubia».",
+    )
     return registration
 
 
 def reject(session: Session, registration_id: int, reason: str, user: User) -> Registration:
     registration = _review(session, registration_id, R.RECHAZADA, user)
     registration.review_note = reason
+    _notify(
+        session,
+        registration,
+        f"No hemos podido aprobar tu alta en DawnArc: {reason}. Escríbeme y te paso la plantilla "
+        "para enviarla corregida.",
+    )
     return registration
+
+
+def _notify(session: Session, registration: Registration, text: str) -> None:
+    session.add(TelegramNotification(telegram_user_id=registration.telegram_user_id, text=text))
