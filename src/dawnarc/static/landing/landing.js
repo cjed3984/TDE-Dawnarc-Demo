@@ -2,10 +2,11 @@
 fetch("/api/public/config")
   .then((res) => (res.ok ? res.json() : null))
   .then((config) => {
-    const number = config?.whatsapp_number;
-    if (!/^\d{6,15}$/.test(number ?? "")) return;
-    const link = document.querySelector("#whatsapp");
-    link.href = `https://wa.me/${number}`;
+    const bot = config?.telegram_bot;
+    if (!/^\w{5,32}$/.test(bot ?? "")) return;
+    const link = document.querySelector("#telegram");
+    link.href = `https://t.me/${bot}`;
+    link.querySelector("small").textContent = `@${bot}`;
     link.hidden = false;
   })
   .catch(() => {});

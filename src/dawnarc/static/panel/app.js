@@ -14,6 +14,7 @@ const TITLES = [
   [/^#\/$/, "Resumen", "orders.view"],
   [/^#\/orders$/, "Pedidos", "orders.view"],
   [/^#\/orders\//, "Detalle del pedido", "orders.view"],
+  [/^#\/registrations(\/|$)/, "Altas", "registrations.view"],
   [/^#\/stock$/, "Inventario", "stock.view"],
   [/^#\/routes\//, "Ruta de picking", "warehouse.view"],
   [/^#\/m$/, "Tus rutas", "routes.confirm_stop"],

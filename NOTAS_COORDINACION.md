@@ -67,6 +67,10 @@ Decisiones, cambios de contrato y estado de cada trabajo. Cada agente escribe **
 
 ## Web
 
+- **Senior: 11 Telegram (web) preparado con `git add`, sin commit.** Landing con «WhatsApp y Telegram» y botón al bot; menú «Altas»; `make test` y `make lint` en verde.
+- DECISIÓN: el `import` de `views/registrations.js` queda comentado en `main.js`; **actívalo al integrar el 10** (hasta entonces «Altas» dice «Esta página no existe»).
+- La landing solo tiene tema oscuro (synthwave): no hay captura «en claro».
+- Para Pedidos (`views/orders.js`): el estado vacío del tablero aún dice «Escribe al WhatsApp de la demo» y el aviso de pedido nuevo solo salta con `source === "WHATSAPP"`.
 - **Senior: 08 login (parte web) preparado con `git add`, sin commit.** `static/login/` (usa `/static/panel/styles.css` y `theme.js`, que son públicos), «Salir» y redirección ante `401 NO_AUTENTICADO`. Fusionado `main` (155645b) y probado en Firefox con el backend real (equipo, visita, clave mala, `429`, «Salir», sesión borrada, `#hash`); 110 pruebas en verde.
 - **Senior: 05 menú por rol y modo visita listo para revisar** (sin push). Probado en Firefox como Antonio, Luis, usuario 7 y cuenta de visita (cabecera `X-Panel-Account` simulada); `make test` en verde.
 - DECISIÓN: `#/m/:id` y `#/routes/:id` piden `warehouse.view` (no `routes.confirm_stop`), para que «Abrir en el móvil» siga sirviendo a quien no confirma paradas; la API sigue mandando. El aviso de visita se muestra hasta pulsar «Entendido» (una vez por navegador).
