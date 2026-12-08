@@ -23,6 +23,8 @@ from dawnarc.models import (
     OrderStatus,
     PickingRoute,
     Product,
+    Registration,
+    RegistrationStatus,
     Role,
     StockMovement,
     User,
@@ -151,6 +153,15 @@ AFTER_ROUTE = {OrderStatus.PREPARADO, OrderStatus.EN_REPARTO, OrderStatus.ENTREG
 NOT_IN_SEEDED_ORDERS = set(STOCK_FIXED)
 
 
+# Historial de Bar La Esquina por Telegram (sugerencias y cadencia semanal de la demo):
+# (hace cuántos días, [(código, cantidad)]).
+HISTORY = [
+    (21, [("PRD-0001", 3), ("PRD-0014", 2)]),
+    (14, [("PRD-0001", 3), ("PRD-0014", 2), ("PRD-0025", 1)]),
+    (7, [("PRD-0001", 4), ("PRD-0014", 2)]),
+]
+
+
 def location_code(aisle: int, position: int, side: str) -> str:
     return f"P{aisle:02d}-{position:03d}-{side}"
 
@@ -273,7 +284,83 @@ def seed(session: Session, seed_value: int | None = None, now: datetime | None =
     session.flush()
     for order, final, stamps in to_prepare:
         _prepare_with_services(session, order, final, stamps, users)
+    _seed_telegram(session, customers["Bar La Esquina"], products, users, now)
     session.commit()
+
+
+def _seed_telegram(
+    session: Session,
+    customer: Customer,
+    products: list[Product],
+    users: dict[str, User],
+    now: datetime,
+) -> None:
+    """Va al final para no mover los ids PED-0001…0008."""
+    by_code = {p.code: p for p in products}
+    for n, (days_ago, items) in enumerate(HISTORY, start=len(ORDERS) + 1):
+        created = now - timedelta(days=days_ago)
+        stamps = [created + timedelta(minutes=20 * i) for i in range(len(FLOW) + 1)]
+        lines = []
+        for code, quantity in items:
+            product = by_code[code]
+            # Se repone lo que va a salir: el guion empieza con el stock exacto de STOCK_FIXED.
+            row = session.scalars(
+                select(Inventory).where(Inventory.product_id == product.id).limit(1)
+            ).one()
+            row.stock += quantity
+            lines.append(
+                OrderLine(
+                    product_id=product.id,
+                    product_text=product.aliases[0],
+                    quantity=quantity,
+                    confidence=1.0,
+                )
+            )
+        items_text = ", ".join(f"{ln.quantity} de {ln.product_text}" for ln in lines)
+        order = Order(
+            reference=f"PED-{n:04d}",
+            customer_id=customer.id,
+            source=OrderSource.TELEGRAM,
+            external_id=f"seed-{n:04d}",
+            raw_text=f"Hola, mándame {items_text}. Gracias.",
+            status=OrderStatus.CONFIRMADO,
+            review_reasons=[],
+            created_at=created,
+            lines=lines,
+            events=[
+                OrderEvent(
+                    to_status=OrderStatus.PENDIENTE_REVISION,
+                    actor="hermes",
+                    note="Recibido por Hermes",
+                    created_at=stamps[0],
+                ),
+                OrderEvent(
+                    from_status=OrderStatus.PENDIENTE_REVISION,
+                    to_status=OrderStatus.CONFIRMADO,
+                    actor="sistema",
+                    note="Confirmado automáticamente",
+                    created_at=stamps[1],
+                ),
+            ],
+        )
+        session.add(order)
+        session.flush()
+        _prepare_with_services(session, order, OrderStatus.ENTREGADO, stamps, users)
+    # Alta de ejemplo para la cola de revisión. Todo inventado (el ID 999… no es de nadie).
+    session.add(
+        Registration(
+            telegram_user_id="9990000001",
+            telegram_name="Nerea (ficticia)",
+            business_name="Cafetería La Brisa",
+            tax_id="B00000099",
+            address="Calle Inventada 12",
+            city="Málaga",
+            contact_name="Nerea Campos",
+            phone="34600000099",
+            status=RegistrationStatus.PENDIENTE,
+            created_at=now - timedelta(minutes=45),
+        )
+    )
 
 
 def _prepare_with_services(

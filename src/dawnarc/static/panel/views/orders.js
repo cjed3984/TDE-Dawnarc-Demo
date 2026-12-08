@@ -2,7 +2,12 @@
 import { api } from "../api.js";
 import { registerView, navigate, can } from "../app.js";
 import { el, toast, statusBadge } from "../ui.js";
-const ACTORS = { hermes: "WhatsApp", sistema: "Sistema" };
+// Origen del pedido: [nombre, icono, color]. El actor «hermes» toma el nombre del canal.
+const SOURCES = {
+  WHATSAPP: ["WhatsApp", "💬", "teal"],
+  TELEGRAM: ["Telegram", "✈️", "blue"],
+  MANUAL: ["Manual", "✍️", "grey"],
+};
 
 const POLL_MS = 3000;
 const COLUMNS = [
@@ -96,7 +101,7 @@ registerView("#/orders", (container) => {
   const columns = el("div", { class: "stack" }, board, closed);
   const form = el("div");
   const empty = el("p", { class: "empty", hidden: true },
-    "Aún no hay pedidos. Escribe al WhatsApp de la demo para crear uno.");
+    "Aún no hay pedidos. Escribe al bot de Telegram de la demo para crear uno.");
   let since = null;
   let timer = null;
   let alive = true;
@@ -107,8 +112,8 @@ registerView("#/orders", (container) => {
       el("strong", {}, order.reference),
       el("div", {}, order.customer ?? "Sin cliente"),
       el("div", { class: "row" },
-        el("span", { class: `pill pill--${order.source === "WHATSAPP" ? "teal" : "grey"}` },
-          order.source === "WHATSAPP" ? "💬 WhatsApp" : "✍️ Manual"),
+        el("span", { class: `pill pill--${SOURCES[order.source][2]}` },
+          `${SOURCES[order.source][1]} ${SOURCES[order.source][0]}`),
       ),
       el("div", {}, `${order.line_count} ${order.line_count === 1 ? "línea" : "líneas"} · `,
         el("span", { dataset: { created: order.created_at } }, age(order.created_at))),
@@ -150,7 +155,9 @@ registerView("#/orders", (container) => {
         if (known?.updated_at === order.updated_at) continue;
         if (!known && since !== null) {
           fresh.add(order.id);
-          if (order.source === "WHATSAPP") toast(`Nuevo pedido por WhatsApp · ${order.reference}`, "success");
+          if (order.source !== "MANUAL") {
+            toast(`Nuevo pedido por ${SOURCES[order.source][0]} · ${order.reference}`, "success");
+          }
         } else if (known && known.status !== order.status) {
           fresh.add(order.id);
         }
@@ -338,7 +345,7 @@ registerView("#/orders/:id", (container, { id }) => {
         el("ul", {}, order.review_reasons.map((r) => el("li", {}, r)))),
       el("div", { class: "grid-2" },
         el("div", { class: "card stack" },
-          el("h2", { class: "card-title" }, order.source === "WHATSAPP" ? "Mensaje original" : "Pedido manual"),
+          el("h2", { class: "card-title" }, order.source === "MANUAL" ? "Pedido manual" : "Mensaje original"),
           order.raw_text
             ? el("div", { class: "chat-bubble" }, order.raw_text)
             : el("p", { class: "empty" }, "Creado en el panel, sin mensaje."),
@@ -350,7 +357,8 @@ registerView("#/orders/:id", (container, { id }) => {
         el("h2", { class: "card-title" }, "Historial"),
         el("ol", { class: "timeline" }, order.events.map((e) => el("li", { class: "timeline-item" },
           statusBadge(e.to_status), " ",
-          el("span", {}, [e.note, ACTORS[e.actor] ?? e.actor, date(e.created_at)].filter(Boolean).join(" · ")))))),
+          el("span", {}, [e.note, e.actor === "hermes" ? SOURCES[order.source][0] : e.actor === "sistema" ? "Sistema" : e.actor,
+            date(e.created_at)].filter(Boolean).join(" · ")))))),
     ].filter(Boolean));
   }
 

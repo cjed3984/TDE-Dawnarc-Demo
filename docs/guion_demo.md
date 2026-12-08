@@ -1,13 +1,13 @@
 # Guion de la demo (prueba de aceptación final)
 
-Dura unos 4–5 minutos. Es la misma historia del anuncio («Este es Antonio…»), pero de verdad. El sistema está terminado cuando este guion sale entero, primero con `scripts/simular_hermes.sh` y después con Hermes y un móvil reales.
+Dura unos 4–5 minutos. Es la misma historia del anuncio («Este es Antonio…»), pero de verdad. El sistema está terminado cuando este guion sale entero, primero con `scripts/simular_hermes.sh` y después con Hermes y un móvil reales. El canal de la demo es **Telegram** (`@dawnarc_orders_bot`); el producto admite WhatsApp y Telegram.
 
 **Preparación (antes de clase)**
 
 - `make reset-demo` (o `docker compose exec dawnarc python -m dawnarc.seed --reset`): datos limpios con la semilla de la demo.
 - Proyector: panel abierto en `#/orders` con el usuario «Antonio (Gerente)».
 - Un móvil con la vista del operario lista para abrir.
-- Otro móvil con WhatsApp para escribir al número de la demo como si fuera el cliente «Bar La Esquina» (`34600000001`, ya dado de alta en el seed).
+- Otro móvil con Telegram. **Después** del reinicio de datos (borra las altas), escribe a `@dawnarc_orders_bot`, rellena el alta con datos ficticios del Bar La Esquina (teléfono `34600000001`) y apruébala en el panel (**Altas** → **Asociar a este cliente** → Bar La Esquina). No toques la de ejemplo («Cafetería La Brisa»).
 
 ## Paso 1 · La web (20 s)
 
@@ -15,13 +15,15 @@ Abrir la landing: logo, «Ilumina tu negocio», el día de Antonio y los tres m�
 
 ## Paso 2 · Llega un pedido claro (40 s)
 
-Desde el móvil del cliente, a WhatsApp:
+Antes, 20 s en **Altas**: la de «Cafetería La Brisa» está esperando. Nadie puede pedir hasta que el gerente o el encargado comprueba quién es (no hace falta aprobarla).
+
+Desde el móvil del cliente, al bot de Telegram:
 
 > Hola, soy del Bar La Esquina. Mándame 3 packs de agua grande y 2 cajas de cerveza rubia.
 
 **Esperado:**
 - Hermes responde con la confirmación y la referencia (texto de `message_for_customer`).
-- En el proyector, sin recargar, aparece el pedido en la columna **Confirmado** con el resalte rosa y el *toast* «Nuevo pedido por WhatsApp».
+- En el proyector, sin recargar, aparece el pedido en la columna **Confirmado** con el resalte rosa y el *toast* «Nuevo pedido por Telegram».
 - En el detalle se ve la burbuja con el mensaje original al lado de las líneas interpretadas, y el historial: «Recibido por Hermes» → «Confirmado automáticamente».
 
 ## Paso 3 · Llega un pedido dudoso (40 s)
@@ -58,6 +60,6 @@ En el móvil del operario, entrar con la cuenta del equipo, elegir «Luis (Mozo)
 
 Volver a **Resumen**: pedidos de hoy por estado, cuántos se confirmaron solos, metros de picking ahorrados frente al orden sin optimizar (con la etiqueta «simulación») y productos bajo mínimo.
 
-## Plan B (si falla WhatsApp o Hermes)
+## Plan B (si falla Telegram o Hermes)
 
-`scripts/simular_hermes.sh claro`, `... dudoso` y `... estado PED-xxxx` envían exactamente las mismas peticiones a la API. El panel se comporta igual.
+`scripts/simular_hermes.sh telegram` pide el alta de una cuenta de prueba (hay que aprobarla en **Altas**) y, al repetirlo, hace el pedido claro. Después, `... telegram dudoso` y `... telegram estado` envían exactamente las mismas peticiones que el bot. El panel se comporta igual.

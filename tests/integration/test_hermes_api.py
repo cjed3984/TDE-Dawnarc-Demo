@@ -50,15 +50,15 @@ def test_clear_order_is_confirmed_and_idempotent(client: TestClient, seeded: Ses
     assert res.status_code == 201, res.text
     body = res.json()
     assert body["status"] == "CONFIRMADO" and body["review_reasons"] == []
-    assert body["reference"] == "PED-0009"
+    assert body["reference"] == "PED-0012"
     assert [ln["product_code"] for ln in body["lines"]] == ["PRD-0001", "PRD-0014"]
     assert all(ln["matched"] and ln["available"] for ln in body["lines"])
-    assert "PED-0009 está confirmado: 3 × Agua" in body["message_for_customer"]
+    assert "PED-0012 está confirmado: 3 × Agua" in body["message_for_customer"]
 
     again = post(client, payload())
-    assert again.status_code == 200 and again.json()["reference"] == "PED-0009"
+    assert again.status_code == 200 and again.json()["reference"] == "PED-0012"
     orders = client.get("/api/orders", headers=user_headers(1)).json()
-    assert len(orders) == 9
+    assert len(orders) == 12
     detail = client.get(
         f"/api/orders/{max(o['id'] for o in orders)}", headers=user_headers(1)
     ).json()
@@ -142,7 +142,7 @@ def test_status_queries(client: TestClient, seeded: Session) -> None:
 
     post(client, payload("wamid.2"))
     last = client.get(f"{URL}/orders?phone={PHONE}&limit=1", headers=KEY).json()
-    assert [o["reference"] for o in last] == ["PED-0010"]
+    assert [o["reference"] for o in last] == ["PED-0013"]
     assert client.get(f"{URL}/orders?phone=34600005555", headers=KEY).json() == []
     assert client.get(f"{URL}/orders?phone={PHONE}&limit=11", headers=KEY).status_code == 422
 
