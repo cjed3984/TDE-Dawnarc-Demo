@@ -16,11 +16,19 @@ from dawnarc.models import (
     Order,
     OrderStatus,
     PickingRoute,
+    Registration,
+    RegistrationStatus,
     RouteStatus,
     User,
 )
-from dawnarc.orders import service
-from dawnarc.orders.schemas import ManualOrder, ReplaceLines, StatusChange
+from dawnarc.orders import registrations, service
+from dawnarc.orders.schemas import (
+    Approval,
+    ManualOrder,
+    Rejection,
+    ReplaceLines,
+    StatusChange,
+)
 
 router = APIRouter(prefix="/api", tags=["pedidos"])
 
@@ -140,3 +148,47 @@ def post_status(
 def customers(session: Db) -> list[dict[str, Any]]:
     rows = session.scalars(select(Customer).order_by(Customer.name))
     return [{"id": c.id, "name": c.name, "phone": c.phone} for c in rows]
+
+
+# --- Altas de clientes por Telegram (contrato_hermes.md §7.5) ---
+
+Reviewer = Annotated[User, Depends(require("registrations.review"))]
+
+
+def _registration(r: Registration) -> dict[str, Any]:
+    fields = (
+        "id telegram_user_id telegram_name business_name tax_id address city contact_name "
+        "phone status customer_id review_note reviewed_by created_at reviewed_at"
+    )
+    return {
+        **{name: getattr(r, name) for name in fields.split()},
+        "customer": r.customer.name if r.customer else None,
+    }
+
+
+@router.get("/registrations", dependencies=[Depends(require("registrations.view"))])
+def list_registrations(
+    session: Db, status: RegistrationStatus | None = None
+) -> list[dict[str, Any]]:
+    query = select(Registration).order_by(Registration.created_at.desc(), Registration.id.desc())
+    if status:
+        query = query.where(Registration.status == status)
+    return [_registration(r) for r in session.scalars(query)]
+
+
+@router.post("/registrations/{registration_id}/approve")
+def approve_registration(
+    registration_id: int, data: Approval, session: Db, user: Reviewer
+) -> dict[str, Any]:
+    registration = registrations.approve(session, registration_id, data.customer_id, user)
+    session.commit()
+    return _registration(registration)
+
+
+@router.post("/registrations/{registration_id}/reject")
+def reject_registration(
+    registration_id: int, data: Rejection, session: Db, user: Reviewer
+) -> dict[str, Any]:
+    registration = registrations.reject(session, registration_id, data.reason, user)
+    session.commit()
+    return _registration(registration)

@@ -22,7 +22,7 @@ from dawnarc.models import (
     User,
 )
 from dawnarc.orders.matching import match_product
-from dawnarc.orders.schemas import IntegrationOrder, ManualOrder, PanelLine
+from dawnarc.orders.schemas import IntegrationOrder, ManualOrder, PanelLine, TelegramOrder
 from dawnarc.warehouse import service as warehouse
 
 S = OrderStatus
@@ -123,7 +123,7 @@ def _review_reasons(session: Session, order: Order, needs_review: bool) -> list[
     if order.customer is not None and not order.customer.verified:
         reasons.append("Cliente nuevo: no tenemos su teléfono dado de alta")
     if needs_review:
-        reasons.append("El asistente de WhatsApp pide que lo revise una persona")
+        reasons.append("El asistente pide que lo revise una persona")
     return reasons
 
 
@@ -147,17 +147,28 @@ def _new_order(session: Session, actor: str, note: str, **fields: object) -> Ord
     return order
 
 
-def create_integration_order(session: Session, data: IntegrationOrder) -> tuple[Order, bool]:
-    """Devuelve (pedido, creado). Idempotente por external_id."""
-    existing = session.scalar(select(Order).where(Order.external_id == data.external_id))
+def create_integration_order(
+    session: Session,
+    data: IntegrationOrder | TelegramOrder,
+    external_id: str,
+    customer: Customer | None = None,
+) -> tuple[Order, bool]:
+    """Devuelve (pedido, creado). Idempotente por external_id. Con `customer` es un pedido de
+    Telegram (cuenta ya verificada); sin él, se busca por el teléfono."""
+    existing = session.scalar(select(Order).where(Order.external_id == external_id))
     if existing is not None:
         return existing, False
 
-    customer = session.scalar(select(Customer).where(Customer.phone == data.customer_phone))
-    if customer is None:
-        customer = Customer(
-            name=data.customer_name or "Cliente nuevo", phone=data.customer_phone, verified=False
-        )
+    source = OrderSource.TELEGRAM
+    if isinstance(data, IntegrationOrder):
+        source = OrderSource.WHATSAPP
+        customer = session.scalar(select(Customer).where(Customer.phone == data.customer_phone))
+        if customer is None:
+            customer = Customer(
+                name=data.customer_name or "Cliente nuevo",
+                phone=data.customer_phone,
+                verified=False,
+            )
 
     products = session.scalars(select(Product).order_by(Product.id)).all()
     by_code = {p.code: p for p in products}
@@ -168,8 +179,8 @@ def create_integration_order(session: Session, data: IntegrationOrder) -> tuple[
         "hermes",
         "Recibido por Hermes",
         customer=customer,
-        source=OrderSource.WHATSAPP,
-        external_id=data.external_id,
+        source=source,
+        external_id=external_id,
         raw_text=data.raw_text,
     )
     for item in data.lines:

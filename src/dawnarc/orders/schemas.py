@@ -26,16 +26,54 @@ class IntegrationLine(BaseModel):
     confidence: Annotated[float, Field(ge=0, le=1)] | None = None
 
 
-class IntegrationOrder(BaseModel):
+class _HermesOrder(BaseModel):
     # Sin extra="forbid": un campo de más que añada Hermes no debe perder el pedido.
-    external_id: Annotated[str, StringConstraints(min_length=1, max_length=128)]
+    raw_text: Annotated[str, StringConstraints(min_length=1, max_length=2000)]
+    needs_review: bool = False
+    lines: Annotated[list[IntegrationLine], Field(min_length=1, max_length=50)]
+
+
+ExternalId = Annotated[str, StringConstraints(min_length=1, max_length=128)]
+
+
+class IntegrationOrder(_HermesOrder):
+    external_id: ExternalId
     customer_phone: Phone
     customer_name: (
         Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None
     ) = None
-    raw_text: Annotated[str, StringConstraints(min_length=1, max_length=2000)]
-    needs_review: bool = False
-    lines: Annotated[list[IntegrationLine], Field(min_length=1, max_length=50)]
+
+
+class TelegramOrder(_HermesOrder):
+    # Sin teléfono ni nombre: el cliente es el asociado a la cuenta.
+    external_id: ExternalId | None = None
+
+
+def _text(low: int, high: int) -> type[str]:
+    return Annotated[str, StringConstraints(strip_whitespace=True, min_length=low, max_length=high)]
+
+
+class RegistrationForm(BaseModel):
+    business_name: _text(2, 120)
+    tax_id: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True, to_upper=True, pattern=r"^[A-Za-z][0-9]{7}[0-9A-Za-z]$"
+        ),
+    ]
+    address: _text(5, 200)
+    city: _text(2, 80)
+    contact_name: _text(2, 120)
+    phone: Phone
+    telegram_name: _text(0, 120) | None = None
+
+
+class Approval(_Strict):
+    customer_id: Id | None = None
+
+
+class Rejection(_Strict):
+    reason: _text(1, 300)
 
 
 class PanelLine(_Strict):

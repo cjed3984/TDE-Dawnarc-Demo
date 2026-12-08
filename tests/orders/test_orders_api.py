@@ -31,7 +31,7 @@ def new_order(client: TestClient, quantity: int = 2, product_id: int = 1) -> dic
 
 def test_manual_order_flow(client: TestClient, seeded: Session) -> None:
     order = new_order(client)
-    assert order["reference"] == "PED-0009" and order["status"] == "PENDIENTE_REVISION"
+    assert order["reference"] == "PED-0012" and order["status"] == "PENDIENTE_REVISION"
     res = status(client, order["id"], "CONFIRMADO")
     assert res.status_code == 200
     assert [e["actor"] for e in res.json()["events"]] == ["Antonio", "Antonio"]
@@ -116,7 +116,7 @@ def test_invalid_manual_order(client: TestClient, seeded: Session, body: dict) -
 
 def test_list_filters_and_since(client: TestClient, seeded: Session) -> None:
     all_orders = client.get("/api/orders", headers=ANTONIO).json()
-    assert len(all_orders) == 8
+    assert len(all_orders) == 11
     confirmed = client.get("/api/orders?status=CONFIRMADO", headers=ANTONIO).json()
     assert {o["status"] for o in confirmed} == {"CONFIRMADO"}
     order = by_ref(seeded, "PED-0002")

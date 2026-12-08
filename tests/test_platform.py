@@ -102,7 +102,7 @@ def test_seed_contents(seeded: Session) -> None:
     assert count(models.Customer) == 8
     assert count(models.Location) == 6 * 20 * 2
     assert 35 <= count(models.Product) <= 45
-    assert count(models.Order) == 8
+    assert count(models.Order) == 11  # 8 + historial de Telegram
     assert (
         s.scalar(select(models.Customer.phone).where(models.Customer.name == "Bar La Esquina"))
         == "34600000001"
