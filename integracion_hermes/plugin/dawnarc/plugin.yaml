@@ -1,0 +1,15 @@
+name: dawnarc
+version: "1.0.0"
+description: "Pedidos de DawnArc por Telegram: alta verificada, catálogo, pedidos y estado. La identidad del cliente sale de la sesión de Telegram, nunca del modelo."
+author: DawnArc (proyecto académico TDE · UMA 2026)
+requires_hermes: ">=0.23.6"
+provides_tools:
+  - dawnarc_my_account
+  - dawnarc_register_business
+  - dawnarc_catalog
+  - dawnarc_place_order
+  - dawnarc_order_status
+requires_env:
+  - name: DAWNARC_INTEGRATION_KEY
+    description: "La misma clave que DAWNARC_INTEGRATION_KEY del .env de la demo"
+    secret: true

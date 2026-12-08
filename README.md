@@ -39,7 +39,7 @@ Pasos completos y comprobaciones en `docs/instalacion_y_despliegue.md`; el model
 1. Base del VPS: SSH solo con clave, `ufw` (22, 80, 443), actualizaciones automáticas y Docker oficial.
 2. Usuarios de sistema `dawnarc` (901) y `dawnarc-caddy` (902), código en `/srv/dawnarc` (de root), `data/` y `caddy/` de cada usuario, `.env` con permisos `600`.
 3. `sudo docker compose up -d --build`. Caddy sirve HTTPS en `DAWNARC_DOMAIN` y publica `127.0.0.1:8000` solo con la API de Hermes. El panel pide usuario y contraseña en su propia página `/login` (cuenta del equipo o de visita, solo lectura). La app no tiene salida a internet.
-4. Hermes: `integracion_hermes/SKILL.md` con `DAWNARC_API_URL` y `DAWNARC_API_KEY`.
+4. Hermes (bot de Telegram): *plugin* `integracion_hermes/plugin/dawnarc` en el perfil `comercial`; pasos en `integracion_hermes/README.md`.
 5. Antes de clase: `sudo make reset-demo` y ensayo de `docs/guion_demo.md`.
 
 En el portátil: `mkdir -p data caddy/data caddy/config` antes de `docker compose up`.

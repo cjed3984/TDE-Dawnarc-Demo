@@ -145,10 +145,7 @@ Desde **tu portátil** (lo que ve internet), con `DOMINIO` el de `.env`:
 
 ### 3.4 Conectar Hermes
 
-1. Copia `integracion_hermes/SKILL.md` donde tu Hermes cargue sus habilidades.
-2. En el entorno de Hermes (archivo `600` del usuario `hermes`): `DAWNARC_API_URL=http://127.0.0.1:8000/api/integration` y `DAWNARC_API_KEY=` el valor de `DAWNARC_INTEGRATION_KEY`.
-3. Foto de perfil del número de WhatsApp: `marca/hermes/dawnarc-hermes-pfp.png`.
-4. Reinicia Hermes.
+El bot de Telegram (`@dawnarc_orders_bot`) es el perfil `comercial` de Hermes y usa el *plugin* `integracion_hermes/plugin/dawnarc`: la identidad del cliente sale de su cuenta de Telegram y el modelo no puede cambiarla. Pasos exactos (copiar el *plugin* y `SOUL.md`, la clave en el `.env` del perfil, `config.yaml` con solo las herramientas de DawnArc en Telegram y reiniciar la pasarela) en `integracion_hermes/README.md`. Foto de perfil del bot: `marca/hermes/dawnarc-hermes-pfp.png`.
 
 ### 3.5 Ensayo del guion en el VPS
 

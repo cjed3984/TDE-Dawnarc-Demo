@@ -15,7 +15,7 @@ Todo lo necesario para que un **senior** de Claude Code con Ponytail construya, 
 | `docs/guion_demo.md` | Guion de la demo en clase; también es la prueba de aceptación |
 | `docs/contexto/` | Canvas, imagen del Canvas y mapa de empatía |
 | `marca/` | Logo definitivo de Ángel (original y redibujado en vector, claro y oscuro), símbolo, favicons, foto de perfil de Hermes, fuentes y `tokens.css` |
-| `integracion_hermes/SKILL.md` | Habilidad para que Hermes use la API. **La instalas tú** en el VPS |
+| `integracion_hermes/` | *Plugin* de Hermes para el bot de Telegram e instrucciones del bot (ver su README) |
 | `.claude/skills/` | Ponytail (`ponytail` y `ponytail-review`, licencia MIT) ya incluido: Claude Code lo carga al abrir el repositorio |
 
 No hay subagentes definidos: el senior decide cuántos lanzar y qué hace cada uno, y escribe sus encargos en `trabajo/`.
