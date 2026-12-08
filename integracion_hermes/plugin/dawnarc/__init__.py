@@ -3,7 +3,7 @@
 
 La identidad del cliente NO es un parámetro de ninguna herramienta: sale de la sesión de Telegram
 (HERMES_SESSION_ACTOR_ID) y viaja a la API en X-Telegram-User-Id junto con la clave, que tampoco ve
-el modelo. Si la sesión no es un chat privado de Telegram con una persona concreta, falla cerrado.
+el modelo (se lee del ámbito de secretos del perfil, agent.secret_scope.get_secret). Si la sesión no es un chat privado de Telegram con una persona concreta, falla cerrado.
 Cada fallo devuelve un código documentado (FAILURES) que le explica al modelo qué hacer.
 
 Solo biblioteca estándar.
@@ -18,6 +18,7 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
+from agent.secret_scope import get_secret
 from gateway.session_context import get_session_env
 
 API_URL = os.environ.get("DAWNARC_API_URL", "http://127.0.0.1:8000/api/integration").rstrip("/")
@@ -82,7 +83,12 @@ def _send(method: str, path: str, body: Any, headers: dict[str, str]) -> tuple[i
 def _call(method: str, path: str, body: Any = None, *, identified: bool = True) -> str:
     try:
         headers = {"Content-Type": "application/json", "Accept": "application/json"}
-        key = os.environ.get("DAWNARC_INTEGRATION_KEY", "")
+        # La pasarela atiende varios perfiles en un proceso: la clave del perfil no está en
+        # os.environ, sino en su ámbito de secretos (get_secret falla cerrado si no hay ámbito).
+        try:
+            key = get_secret("DAWNARC_INTEGRATION_KEY") or ""
+        except Exception:
+            key = ""
         if not key:
             raise _Refused("CONFIGURACION")
         headers["X-API-Key"] = key

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import sys
 import types
 from pathlib import Path
@@ -22,6 +23,10 @@ def plugin(monkeypatch: pytest.MonkeyPatch) -> Any:
     fake.get_session_env = lambda name, default="": SESSION.get(name, default)  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "gateway", types.ModuleType("gateway"))
     monkeypatch.setitem(sys.modules, "gateway.session_context", fake)
+    secrets = types.ModuleType("agent.secret_scope")  # en Hermes, la clave del perfil activo
+    secrets.get_secret = lambda name, default=None: os.environ.get(name, default)  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "agent", types.ModuleType("agent"))
+    monkeypatch.setitem(sys.modules, "agent.secret_scope", secrets)
     monkeypatch.setenv("DAWNARC_INTEGRATION_KEY", "clave")
     spec = importlib.util.spec_from_file_location("dawnarc_plugin", PLUGIN / "__init__.py")
     assert spec and spec.loader
