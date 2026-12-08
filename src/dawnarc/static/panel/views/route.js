@@ -1,13 +1,12 @@
 // Vista #/routes/:id: plano, paradas, métricas, comparar, recalcular y anular.
 import { api } from "../api.js";
-import { currentUser, navigate, registerView } from "../app.js";
+import { can, navigate, registerView } from "../app.js";
 import { createMap } from "../map.js";
 import { el, statusBadge, toast } from "../ui.js";
 
 const num = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1, useGrouping: "always" });
 const meters = (v) => `${num.format(v)} m`;
 const percent = (v) => `${num.format(v)} %`;
-const STAFF = ["GERENTE", "GESTOR_ALMACEN", "ENCARGADO"]; // solo para ocultar botones; manda la API
 
 const kpi = (value, label) =>
   el("div", { class: "card kpi" }, el("div", { class: "kpi-value" }, value), el("div", { class: "kpi-label" }, label));
@@ -36,11 +35,12 @@ registerView("#/routes/:id", (container, { id }) => {
   function actions(route) {
     const active = route.status === "GENERADA" || route.status === "EN_CURSO";
     const fresh = route.status === "GENERADA";
-    if (!STAFF.includes(currentUser()?.role)) return null;
+    const generate = can("routes.generate"), compare = can("routes.compare"); // solo ocultan; manda la API
+    if (!compare && !(generate && active)) return null;
     const select = el("select", { class: "select", id: "heuristic" },
       heuristics.map((h) => el("option", { value: h.key, selected: h.key === route.heuristic }, h.name)));
     return el("div", { class: "card stack" },
-      el("div", { class: "row" },
+      compare && el("div", { class: "row" },
         el("button", {
           class: "btn", type: "button",
           onclick: () => act(async () => {
@@ -48,7 +48,7 @@ registerView("#/routes/:id", (container, { id }) => {
           }),
         }, "Comparar heurísticas")),
       compareBox,
-      active && el("div", { class: "row" },
+      generate && active && el("div", { class: "row" },
         // Solo antes de empezar: con paradas recogidas, recalcular haría repetirlas.
         fresh && el("label", { class: "field", for: "heuristic" }, el("span", { class: "field-label" }, "Heurística"), select),
         fresh && el("button", {
@@ -85,7 +85,7 @@ registerView("#/routes/:id", (container, { id }) => {
           el("h1", { class: "page-title" }, `Ruta ${route.id} · ${route.order_reference}`)),
         el("div", { class: "row" }, statusBadge(route.status),
           el("a", { class: "btn btn--ghost", href: `#/m/${route.id}` }, "Abrir en el móvil"),
-          el("a", { class: "btn btn--ghost", href: `#/orders/${route.order_id}` }, "Ver pedido"))),
+          can("orders.view") && el("a", { class: "btn btn--ghost", href: `#/orders/${route.order_id}` }, "Ver pedido"))),
       el("div", { class: "grid-4" },
         kpi(meters(route.distance), "Distancia"),
         kpi(meters(route.baseline_distance), "Sin optimizar"),
