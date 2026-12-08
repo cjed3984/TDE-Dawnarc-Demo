@@ -78,6 +78,19 @@ def test_review_edit_and_confirm(client: TestClient, seeded: Session) -> None:
     assert res.status_code == 409 and res.json()["code"] == "PEDIDO_NO_EDITABLE"
 
 
+def test_visitor_watches_but_cannot_change(client: TestClient, seeded: Session) -> None:
+    visitor = user_headers(7)
+    order_id = by_ref(seeded, "PED-0007").id
+    for url in ("/api/orders", f"/api/orders/{order_id}", "/api/dashboard"):
+        assert client.get(url, headers=visitor).status_code == 200
+    lines = {"lines": [{"product_id": 1, "quantity": 1}]}
+    assert status(client, order_id, "CANCELADO", visitor).status_code == 403
+    res = client.put(f"/api/orders/{order_id}/lines", json=lines, headers=visitor)
+    assert res.status_code == 403
+    body = {"customer_id": 1, **lines}
+    assert client.post("/api/orders", json=body, headers=visitor).status_code == 403
+
+
 def test_mozo_cannot_see_or_change_orders(client: TestClient, seeded: Session) -> None:
     order_id = by_ref(seeded, "PED-0007").id
     assert client.get("/api/orders", headers=LUIS).status_code == 403  # trabaja desde «Mis rutas»

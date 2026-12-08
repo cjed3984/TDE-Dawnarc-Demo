@@ -94,3 +94,5 @@ Riesgos:
 - La referencia es «último id + 1»; ante un choque, la integración reintenta una vez.
 
 **03 pedidos · pulido visual listo para revisar** (7 dic): revisadas `#/`, `#/orders` y el detalle a 360, 768 y 1440 px, claro y oscuro (Firefox). Arreglados el título del detalle, «Entregado»/«Cancelado» fuera de pantalla (ahora van bajo el tablero), el selector de producto estrecho y los toques < 48 px en móvil. Queda: a 360 px un nombre de producto muy largo no cabe entero en el campo. Para Web (no urge): `summary` no tiene clase de 48 px; le he puesto `padding` en línea.
+
+**06 pedidos · permisos listo para revisar** (8 dic): las vistas usan `can(...)`; como Visitante (usuario 7) no hay botones ni formularios de acción, y el *polling* y el resalte siguen funcionando. **Decide el senior:** el Visitante no tiene `routes.view_all` (`warehouse/service.get_route` le da 403), así que le oculto «Ver ruta»; el encargo 04 espera que vea `#/routes/:id`. Si se le permite verla (almacén/`auth.py`), la condición de mi botón en `orders.js` debe aceptar ese permiso.

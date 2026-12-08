@@ -1,6 +1,6 @@
 // Pedidos: tablero (#/orders) y detalle (#/orders/:id).
 import { api } from "../api.js";
-import { registerView, navigate, currentUser } from "../app.js";
+import { registerView, navigate, can } from "../app.js";
 import { el, toast, statusBadge } from "../ui.js";
 const ACTORS = { hermes: "WhatsApp", sistema: "Sistema" };
 
@@ -15,7 +15,6 @@ const COLUMNS = [
   ["CANCELADO", "Cancelado", true],
 ];
 
-const canManage = () => currentUser()?.role !== "MOZO";
 const number = (n) => n.toLocaleString("es-ES", { maximumFractionDigits: 1 });
 const date = (iso) =>
   new Date(iso).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -189,7 +188,7 @@ registerView("#/orders", (container) => {
   container.append(el("div", { class: "page stack" },
     el("div", { class: "page-header row" },
       el("h1", { class: "page-title" }, "Pedidos"),
-      canManage() && button("Nuevo pedido", () => openForm().catch(() => {}), "btn--primary")),
+      can("orders.create") && button("Nuevo pedido", () => openForm().catch(() => {}), "btn--primary")),
     form, empty, columns));
   poll();
   return () => { alive = false; clearTimeout(timer); };
@@ -208,7 +207,7 @@ registerView("#/orders/:id", (container, { id }) => {
 
   async function load() {
     const order = await api(`/api/orders/${encodeURIComponent(id)}`);
-    const review = order.status === "PENDIENTE_REVISION" && canManage();
+    const review = order.status === "PENDIENTE_REVISION" && can("orders.review");
     const products = review ? await api("/api/warehouse/products") : [];
     if (!alive) return;
     version = order.updated_at;
@@ -278,7 +277,7 @@ registerView("#/orders/:id", (container, { id }) => {
     return el("div", { class: "card stack" },
       el("h2", { class: "card-title" }, "Preparación en el almacén"),
       el("div", { class: "row" }, field("Heurística", heuristic), field("Mozo", picker)),
-      el("div", { class: "row" }, generate, compare),
+      el("div", { class: "row" }, generate, can("routes.compare") && compare),
       result);
   }
 
@@ -313,11 +312,12 @@ registerView("#/orders/:id", (container, { id }) => {
         }
       }), "btn--primary");
       body = editor.node;
-      actions.append(confirm, saveButton);
+      if (can("orders.update_status")) actions.append(confirm);
+      actions.append(saveButton);
     } else {
       body = linesTable(order.lines, ["PENDIENTE_REVISION", "CONFIRMADO"].includes(order.status));
     }
-    if (canManage()) {
+    if (can("orders.update_status")) {
       if (order.status === "PREPARADO") actions.append(statusButton("Salir a reparto", "EN_REPARTO", "btn--primary"));
       if (order.status === "EN_REPARTO") actions.append(statusButton("Entregado", "ENTREGADO", "btn--primary"));
       if (["PENDIENTE_REVISION", "CONFIRMADO"].includes(order.status)) {
@@ -325,7 +325,7 @@ registerView("#/orders/:id", (container, { id }) => {
           `¿Cancelar el pedido ${order.reference}? No se puede deshacer.`));
       }
     }
-    if (order.route) actions.append(el("a", { class: "btn btn--ghost", href: `#/routes/${order.route.id}` }, "Ver ruta"));
+    if (order.route && can("routes.view_all")) actions.append(el("a", { class: "btn btn--ghost", href: `#/routes/${order.route.id}` }, "Ver ruta"));
 
     // replaceChildren no ignora null/false como el(): se filtran.
     page.replaceChildren(...[
@@ -345,7 +345,7 @@ registerView("#/orders/:id", (container, { id }) => {
           order.customer_phone && el("p", {}, `Teléfono: ${order.customer_phone}`)),
         el("div", { class: "card stack" },
           el("h2", { class: "card-title" }, "Líneas del pedido"), body, actions)),
-      order.status === "CONFIRMADO" && canManage() && pickingCard(),
+      order.status === "CONFIRMADO" && can("routes.generate") && pickingCard(),
       el("div", { class: "card" },
         el("h2", { class: "card-title" }, "Historial"),
         el("ol", { class: "timeline" }, order.events.map((e) => el("li", { class: "timeline-item" },
