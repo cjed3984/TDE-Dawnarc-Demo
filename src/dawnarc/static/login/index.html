@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrar · DawnArc</title>
+  <link rel="icon" href="/static/img/dawnarc-favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/img/favicon-180.png">
+  <link rel="stylesheet" href="/static/panel/styles.css">
+  <link rel="stylesheet" href="/static/login/login.css">
+  <script src="/static/panel/theme.js"></script>
+</head>
+<body class="login">
+  <main>
+    <a class="login-brand" href="/"><img src="/static/img/dawnarc-simbolo.svg" width="92" height="44" alt=""> DawnArc</a>
+    <!-- method="post": sin JavaScript, la contraseña nunca debe acabar en la URL -->
+    <form class="card stack" id="login-form" method="post">
+      <h1 class="card-title">Entra en el panel</h1>
+      <label class="field"><span class="field-label">Usuario</span>
+        <input class="input" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus></label>
+      <label class="field"><span class="field-label">Contraseña</span>
+        <input class="input" type="password" name="password" autocomplete="current-password" required></label>
+      <p class="login-error" id="login-error" aria-live="assertive"></p>
+      <button class="btn btn--primary btn--lg" type="submit">Entrar</button>
+      <p class="login-help">¿No tienes cuenta? Pídesela al equipo de DawnArc.</p>
+    </form>
+  </main>
+  <footer>DawnArc es una empresa ficticia · Proyecto académico TDE · UMA 2026 · Datos de demostración</footer>
+  <script type="module" src="/static/login/login.js"></script>
+</body>
+</html>

@@ -25,6 +25,10 @@ export async function api(path, { method = "GET", body } = {}) {
     throw err;
   }
   const data = res.status === 204 ? null : await res.json().catch(() => null);
+  if (res.status === 401 && data?.code === "NO_AUTENTICADO") {
+    location.replace(`/login?next=${encodeURIComponent(location.pathname + location.search + location.hash)}`);
+    return new Promise(() => {}); // la página se va: ni errores ni avisos en quien llamó
+  }
   if (!res.ok) {
     const err = new ApiError(res.status, data?.code ?? "ERROR", data?.detail ?? "Error inesperado.");
     toast(err.detail, "danger");
