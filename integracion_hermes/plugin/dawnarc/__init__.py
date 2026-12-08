@@ -11,10 +11,13 @@ Solo biblioteca estándar.
 
 from __future__ import annotations
 
-import asyncio
+import contextvars
 import json
 import logging
 import os
+import sys
+import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -279,15 +282,26 @@ def deliver_pending() -> int:
     return sent
 
 
-async def _poll_notifications() -> None:
+def _poll_notifications() -> None:
     while True:
         try:
-            await asyncio.to_thread(
-                deliver_pending
-            )  # copia el contexto: ámbito de secretos incluido
+            deliver_pending()
         except Exception as error:  # nunca tumbar la pasarela; sin detalles (la URL lleva el token)
             log.warning("dawnarc: fallo al enviar avisos (%s)", type(error).__name__)
-        await asyncio.sleep(POLL_SECONDS)
+        time.sleep(POLL_SECONDS)
+
+
+def _start_notifications() -> None:
+    # Hermes no tiene evento de arranque para plugins y al registrar no hay bucle asyncio: un hilo
+    # que copia el contexto del registro (con el ámbito de secretos del perfil).
+    # shortcut: un hilo por proceso; si Hermes recarga el plugin en caliente, reiniciar la pasarela.
+    if any(t.name == "dawnarc-avisos" for t in threading.enumerate()):
+        return
+    context = contextvars.copy_context()
+    threading.Thread(
+        target=context.run, args=(_poll_notifications,), name="dawnarc-avisos", daemon=True
+    ).start()
+    log.info("dawnarc: avisos de Telegram activos (cada %s s)", POLL_SECONDS)
 
 
 def register(ctx: Any) -> None:
@@ -311,10 +325,5 @@ def register(ctx: Any) -> None:
             description=description,
             default_platforms=("telegram",),
         )
-    poller = _poll_notifications()
-    try:
-        ctx.spawn_task(poller, name="dawnarc:avisos")
-    except (
-        RuntimeError
-    ):  # sin bucle asyncio (CLI, plugins doctor): los avisos los envía la pasarela
-        poller.close()
+    if "gateway" in sys.argv:  # solo en la pasarela, no en la consola ni en plugins doctor
+        _start_notifications()

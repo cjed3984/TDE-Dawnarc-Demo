@@ -6,6 +6,7 @@ import importlib.util
 import json
 import os
 import sys
+import threading
 import types
 from pathlib import Path
 from typing import Any
@@ -111,18 +112,10 @@ def test_api_errors_are_explained_to_the_model(
 
 def test_registers_five_tools_without_identity_parameters(plugin: Any) -> None:
     registered: list[dict[str, Any]] = []
-    spawned: list[str] = []
-
-    def spawn_task(coro: Any, *, name: str) -> None:
-        spawned.append(name)
-        coro.close()
-
-    plugin.register(
-        types.SimpleNamespace(
-            register_tool=lambda **kw: registered.append(kw), spawn_task=spawn_task
-        )
-    )
-    assert spawned == ["dawnarc:avisos"]
+    plugin.register(types.SimpleNamespace(register_tool=lambda **kw: registered.append(kw)))
+    assert not any(
+        t.name == "dawnarc-avisos" for t in threading.enumerate()
+    )  # fuera de la pasarela
     assert [r["name"] for r in registered] == list(plugin.TOOLS)
     for r in registered:
         params = r["schema"]["parameters"]["properties"]

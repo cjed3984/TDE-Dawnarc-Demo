@@ -43,7 +43,7 @@ Todas devuelven JSON: `{"ok": true, "data": …}` o `{"ok": false, "code", "deta
 
 ## Avisos automáticos
 
-Cuando el equipo aprueba o rechaza un alta, el cliente recibe un mensaje del bot sin tener que volver a escribir («¡Listo! El alta de … está aprobada…» o el motivo del rechazo). No lo escribe el modelo: el *plugin* tiene una tarea en la pasarela que cada 15 s recoge los avisos pendientes de la demo y los envía por la API de Telegram con el token del bot del perfil (`TELEGRAM_BOT_TOKEN`). Si el cliente vuelve a escribir, `dawnarc_my_account` ya dirá `VERIFICADO`.
+Cuando el equipo aprueba o rechaza un alta, el cliente recibe un mensaje del bot sin tener que volver a escribir («¡Listo! El alta de … está aprobada…» o el motivo del rechazo). No lo escribe el modelo: el *plugin* tiene un hilo en la pasarela que cada 15 s recoge los avisos pendientes de la demo y los envía por la API de Telegram con el token del bot del perfil (`TELEGRAM_BOT_TOKEN`). Si el cliente vuelve a escribir, `dawnarc_my_account` ya dirá `VERIFICADO`.
 
 ## Códigos de error (`ok: false`)
 
