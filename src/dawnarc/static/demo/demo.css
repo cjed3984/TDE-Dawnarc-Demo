@@ -117,3 +117,14 @@ body.demo { display: flex; flex-direction: column; min-height: 100vh; }
   .demo-main { padding: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .typing i { opacity: .6; } }
+
+/* Tema claro: el móvil y el menú del panel recreado también van en claro (la pantalla de carga no) */
+[data-theme="light"] .phone { border-color: #C9D3E3; }
+[data-theme="light"] .phone-bar { background: var(--surface); color: var(--text); border-bottom: 1px solid var(--border); }
+[data-theme="light"] .phone-bar small { color: var(--muted); }
+[data-theme="light"] .phone-lock { background: linear-gradient(180deg, #FDE7F4, var(--surface-2)); color: var(--text); }
+[data-theme="light"] .demo-shell .sidebar { background: var(--surface-2); border-right: 1px solid var(--border); }
+[data-theme="light"] .demo-shell .brand,
+[data-theme="light"] .demo-shell .sidebar nav a { color: var(--text); }
+[data-theme="light"] .demo-shell .sidebar nav a:hover { background: rgb(22 34 55 / .06); }
+[data-theme="light"] .demo-shell .sidebar nav a[aria-current] { background: rgb(246 37 161 / .12); }
