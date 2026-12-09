@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo interactiva · DawnArc</title>
+  <meta name="description" content="Simulación guionizada del flujo completo de DawnArc, con datos ficticios.">
+  <link rel="icon" href="/static/img/dawnarc-favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/img/favicon-180.png">
+  <link rel="stylesheet" href="/static/panel/styles.css">
+  <link rel="stylesheet" href="/static/demo/demo.css">
+  <script src="/static/panel/theme.js"></script>
+</head>
+<body class="demo is-loading">
+  <section class="loading" id="loading" aria-labelledby="loading-title">
+    <img src="/static/img/dawnarc-logo-fondo-oscuro.svg" width="1414" height="720" alt="DawnArc Logistics Solutions">
+    <h1 id="loading-title">Preparando la simulación…</h1>
+    <progress id="loading-bar" max="100" value="0" aria-labelledby="loading-title"></progress>
+    <p class="loading-warning">Esto es una <strong>simulación</strong> con <strong>datos ficticios</strong>: ningún pedido, cliente ni producto es real y no se conecta al sistema en vivo.</p>
+    <button type="button" class="btn btn--primary btn--lg" id="start" hidden>Ver la demo</button>
+  </section>
+
+  <div class="app" id="app" hidden>
+    <header class="demo-top">
+      <a class="demo-brand" href="/"><img src="/static/img/dawnarc-simbolo.svg" width="46" height="22" alt=""> DawnArc</a>
+      <p class="demo-badge">Simulación con datos ficticios</p>
+      <button type="button" class="btn btn--ghost" id="theme-toggle" aria-pressed="false">Modo oscuro</button>
+      <a class="btn btn--ghost" href="/">Salir de la demo</a>
+    </header>
+
+    <nav class="schema" aria-label="Esquema de componentes"><ol id="schema"></ol></nav>
+
+    <div class="stage" id="stage">
+      <div class="phone-col">
+        <p class="phone-label" id="phone-label"></p>
+        <div class="phone" id="phone"></div>
+      </div>
+      <div class="panel-wrap">
+        <div class="demo-panel" id="panel"></div>
+        <div class="demo-toasts" id="demo-toasts"></div>
+      </div>
+    </div>
+
+    <section class="end card stack" id="end" hidden aria-labelledby="end-title">
+      <h2 id="end-title">Fin de la simulación</h2>
+      <p>Lo que has visto era una <strong>simulación</strong> con <strong>datos ficticios</strong>: ningún pedido, cliente ni producto es real. En el producto de verdad, cada paso lo hace el sistema con tus datos.</p>
+      <div class="row">
+        <a class="btn btn--primary btn--lg" href="/login">Entra al panel</a>
+        <a class="btn btn--ghost btn--lg" id="telegram" target="_blank" rel="noopener" hidden>Escribe al bot de Telegram <small></small></a>
+        <button type="button" class="btn btn--ghost btn--lg" id="again">Volver a verla</button>
+      </div>
+    </section>
+
+    <p class="caption" id="caption" aria-live="polite"></p>
+
+    <div class="controls" role="group" aria-label="Controles de la demo">
+      <button type="button" class="btn" id="prev">← Anterior</button>
+      <button type="button" class="btn btn--primary" id="play">Pausa</button>
+      <button type="button" class="btn" id="next">Siguiente →</button>
+      <ol class="dots" id="dots"></ol>
+      <p class="counter" id="counter"></p>
+    </div>
+    <p class="hint">Teclado: ← y → cambian de escena; la barra espaciadora pausa o reanuda.</p>
+  </div>
+
+  <footer>DawnArc es una empresa ficticia · Proyecto académico TDE · UMA 2026 · Datos de demostración</footer>
+  <script type="module" src="/static/demo/demo.js"></script>
+</body>
+</html>

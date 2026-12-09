@@ -72,6 +72,11 @@ Decisiones, cambios de contrato y estado de cada trabajo. Cada agente escribe **
 
 ## Web
 
+- **Senior: 12 demo interactiva preparada con `git add`, sin commit.** `/demo` (`static/demo/`, ruta `GET /demo` en `main.py` y su prueba en `test_platform.py`) y botón «Demo interactiva» en la landing. `demo.js` solo hace un `fetch` (`/api/public/config`), en el cierre; no usa la API ni la sesión.
+- DECISIÓN: con las dos líneas del Bar La Esquina el recorrido ingenuo coincide con el optimizado (68,0 m, 0 %), así que el «−N %» sale del pedido sembrado de Restaurante El Faro (12 paradas: 260,8 m → 149,6 m, −43 %), que el guion ya usa para «Comparar heurísticas». Valores fijos, con comentario de origen.
+- Las escenas se pintan enteras (hacia atrás sale igual que hacia delante: comprobado en las 10). Sin cambios en `static/panel/*`.
+- **`make test` falla 1 prueba que no es de esta rama:** `tests/orders/test_orders_api.py::test_dashboard` (`orders_today == 5` da 6). Parece depender de la fecha (hoy, 9 dic, es el día de `SEED_NOW`); antes pasaba. Es de Pedidos o del núcleo.
+- Sin comprobar: `prefers-reduced-motion` (Firefox headless no aplicó la preferencia; el código lo trata sin autoavance y con el botón de pausa desactivado), Chrome y un móvil real.
 - **Senior: 11 Telegram (web) preparado con `git add`, sin commit.** Landing con «WhatsApp y Telegram» y botón al bot; menú «Altas»; `make test` y `make lint` en verde.
 - DECISIÓN: el `import` de `views/registrations.js` queda comentado en `main.js`; **actívalo al integrar el 10** (hasta entonces «Altas» dice «Esta página no existe»).
 - La landing solo tiene tema oscuro (synthwave): no hay captura «en claro».
