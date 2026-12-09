@@ -1,4 +1,4 @@
-// Demo interactiva: decorado guionizado. No hace login ni llama a la API; el único fetch es el de
+// Demo guiada: decorado guionizado. No hace login ni llama a la API; el único fetch es el de
 // /api/public/config, en el cierre. Todo lo que se ve son datos fijos y ficticios de este archivo.
 import { drawMap } from "/static/panel/map.js";
 import { el, statusBadge } from "/static/panel/ui.js";
@@ -200,7 +200,7 @@ function inventory() {
 // Cada paso pinta su estado completo y lo construye al mostrarse (phone() y panel() son funciones:
 // un nodo del DOM solo puede estar en un sitio). El último paso de cada escena es su estado final.
 
-const BOT = [["cliente", "Cliente"], ["agente", "Agente IA (Hermes)"], ["api", "API DawnArc"], ["pedidos", "Pedidos"], ["almacen", "Almacén"], ["mozo", "App del mozo"]];
+const BOT = [["cliente", "Cliente"], ["agente", "Agente autónomo de IA"], ["api", "API DawnArc"], ["pedidos", "Pedidos"], ["almacen", "Almacén"], ["mozo", "App del mozo"]];
 const barChat = () => [
   msg("me", BAR_TEXT, "8:02"),
   msg("bot", `¡Hecho, Bar La Esquina! Tu pedido ${BAR.ref} está «Confirmado»: 3 × agua mineral 1,5 L (pack de 6) y 2 × cerveza rubia 33 cl (caja de 24).`, "8:02")];
@@ -217,7 +217,7 @@ const SCENES = [
     beat(8000, "El Bar La Esquina pide como siempre, con sus palabras y por chat. No instala nada ni rellena formularios.",
       BAR_LABEL, () => chat(barChat()[0]), summary)] },
   { title: "El agente entiende", active: ["agente", "api"], steps: [
-    beat(3000, "El agente de IA (Hermes) lee el mensaje…", BAR_LABEL, () => chat(barChat()[0], typing()), summary),
+    beat(3000, "El agente autónomo de IA lee el mensaje…", BAR_LABEL, () => chat(barChat()[0], typing()), summary),
     beat(6000, "…entiende qué productos son, consulta el catálogo y registra el pedido llamando a la API de DawnArc.",
       BAR_LABEL, () => chat(barChat()[0], typing(), tag()), summary)] },
   { title: "Pedido confirmado", active: ["api", "pedidos"], steps: [
