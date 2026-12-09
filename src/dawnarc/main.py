@@ -90,6 +90,13 @@ def create_app(*, use_lifespan: bool = True) -> FastAPI:
             return FileResponse(index)
         return HTMLResponse("<h1>DawnArc</h1><p>Página de inicio de sesión en preparación.</p>")
 
+    @app.get("/demo", include_in_schema=False)
+    def demo_page() -> Response:
+        index = STATIC / "demo" / "index.html"
+        if index.exists():
+            return FileResponse(index)
+        return HTMLResponse("<h1>DawnArc</h1><p>Demo interactiva en preparación.</p>")
+
     @app.get("/panel", include_in_schema=False)
     def panel_redirect() -> RedirectResponse:
         return RedirectResponse("/panel/")

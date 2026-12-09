@@ -13,7 +13,9 @@ from sqlalchemy.orm import Session
 
 from dawnarc import models
 from dawnarc.auth import ACTIONS, require
+from dawnarc.config import settings
 from dawnarc.db import Base, make_engine
+from dawnarc.passwords import hash_password
 from dawnarc.seed import AFTER_ROUTE, seed
 from tests.conftest import SEED_NOW, TEST_KEY
 
@@ -31,6 +33,18 @@ def test_app_mounts_every_module_router(client: TestClient) -> None:
 
 def test_public_config(client: TestClient) -> None:
     assert client.get("/api/public/config").json() == {"telegram_bot": "dawnarc_orders_bot"}
+
+
+def test_demo_page_is_public_even_with_accounts(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(settings, "panel_user", "equipo")
+    monkeypatch.setattr(settings, "panel_hash", hash_password("clave-equipo"))
+    # con las cuentas activas el panel exige sesión, pero la demo no
+    assert client.get("/panel/", follow_redirects=False).status_code == 303
+    res = client.get("/demo", follow_redirects=False)
+    assert res.status_code == 200 and "simulación" in res.text
+    assert client.get("/static/demo/demo.js").status_code == 200
 
 
 @pytest.mark.parametrize(
