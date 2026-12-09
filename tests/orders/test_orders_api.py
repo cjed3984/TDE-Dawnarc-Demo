@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -202,7 +202,10 @@ def test_dashboard(client: TestClient, seeded: Session, monkeypatch: pytest.Monk
         )
     )
     seeded.commit()
-    new_order(client)  # con la fecha real: no cuenta como «hoy», pero sí está en revisión
+    order = seeded.get(Order, new_order(client)["id"])  # en revisión, pero de otro día:
+    assert order is not None
+    order.created_at = SEED_NOW - timedelta(days=3)  # con la fecha real fallaba el día de SEED_NOW
+    seeded.commit()
     data = client.get("/api/dashboard", headers=ANTONIO).json()
     assert data["orders_today"] == 5 and data["auto_confirmed_pct"] == 60
     assert data["orders_today_by_status"]["CONFIRMADO"] == 2
