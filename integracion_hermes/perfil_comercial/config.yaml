@@ -1,0 +1,50 @@
+# Copia de ~/.hermes/profiles/comercial/config.yaml en el VPS (sin secretos: van en el .env del perfil).
+onboarding:
+  seen:
+    profile_build_offered: true
+
+model:
+  default: "nvidia/nemotron-3.5-super-vl-120b-a12b"
+  provider: "nvidia"
+  base_url: "https://integrate.api.nvidia.com/v1"
+plugins:
+  enabled:
+    - dawnarc
+  disabled: []
+  entries:
+    dawnarc:
+      allow_gateway_injection: true
+_default_plugins_installed:
+  - hermes-mobile-app-connector
+platform_toolsets:
+  telegram: [dawnarc]
+
+agent:
+  disabled_toolsets:
+    - terminal
+    - code_execution
+    - file
+    - web
+    - browser
+    - computer_use
+    - delegation
+    - cronjob
+    - kanban
+    - session_search
+    - skills
+
+# Bot público: solo el administrador ejecuta comandos de Hermes; el resto, /help y /whoami.
+platforms:
+  telegram:
+    extra:
+      allow_admin_from:
+        - "<ID_TELEGRAM_DEL_ADMIN>"
+      user_allowed_commands: []
+      group_allow_admin_from:
+        - "<ID_TELEGRAM_DEL_ADMIN>"
+      group_user_allowed_commands: []
+      command_menu:
+        max_commands: 1
+        priority_mode: replace
+        priority:
+          - help

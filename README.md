@@ -6,7 +6,16 @@ Todos los datos son de demostración. Instrucciones del proyecto: `CLAUDE.md`; d
 
 ## Arranque local
 
-Requisitos: Python ≥ 3.11, `make`, `curl`.
+**Lo más rápido** (solo hace falta Python ≥ 3.11):
+
+```bash
+scripts/demo_local.sh        # crea .venv, carga los datos ficticios y abre http://127.0.0.1:8000
+scripts/demo_local.sh --reset   # igual, pero vuelve a cargar los datos desde cero
+```
+
+Sin `.env` el panel queda abierto (sin contraseña) y el bot de Telegram no está conectado.
+
+Para desarrollar: Python ≥ 3.11, `make`, `curl`.
 
 ```bash
 make install                 # crea .venv e instala el proyecto con las dependencias de desarrollo
