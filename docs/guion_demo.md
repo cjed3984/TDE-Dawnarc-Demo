@@ -11,7 +11,7 @@ Dura unos 4–5 minutos. Es la misma historia del anuncio («Este es Antonio…�
 
 ## Paso 1 · La web (20 s)
 
-Abrir la landing: logo, «Ilumina tu negocio», el día de Antonio y los tres módulos. Pulsar **Ver la demo** → pide usuario y contraseña → panel.
+Abrir la landing: logo, «Ilumina tu negocio», el día de Antonio y los tres módulos. Pulsar **Demo interactiva** → pide usuario y contraseña → panel. (El botón principal, **Ver la demo guiada**, lleva a la demo guionizada `/demo`: es el plan B.)
 
 ## Paso 2 · Llega un pedido claro (40 s)
 
